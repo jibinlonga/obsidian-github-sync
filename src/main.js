@@ -6,6 +6,10 @@ const {key,loadSettings,testAndSave,credentials}=require('./settings')
 const repoID=s=>s.url+' · '+s.branch
 const display=s=>s.url.replace(/^https?:\/\//,'').replace(/\.git$/,'')+' · '+s.branch
 const labelDir=d=>d==='pull'?'拉取':'推送'
+const itemPath=row=>row.path+(row.folder?'/':'')
+function describeFiles(files,folders) {
+  return [files?files+' 个文件':'',folders?folders+' 个目录':''].filter(Boolean).join('、')||'0 项'
+}
 const size=n=>n<1024?n+' B':n<1048576?(n/1024).toFixed(1)+' KB':(n/1048576).toFixed(1)+' MB'
 const formatTime=t=>new Date(t).toLocaleString('zh-CN',{hour12:false})
 function el(parent,tag,cls='',value='') {
@@ -253,14 +257,26 @@ class Dashboard extends Modal {
     }
     const selected=new Set(rows.filter(r=>!r.blocked && (undo||r.kind!=='delete')).map(r=>r.path))
     const info=el(this.body,'div','qs-summary')
-    const removeCount=rows.filter(r=>r.kind==='delete').length
+    const deletions=rows.filter(r=>r.kind==='delete'&&!r.blocked)
+    const removeCount=deletions.length
+    const folderDeletes=deletions.filter(r=>r.folder).length
     const normal=rows.filter(r=>r.kind!=='delete'&&!r.blocked)
+    let allDeletes
     if (removeCount && !undo) {
       const danger=el(this.body,'div','qs-danger')
-      tick(danger,'同时删除仅在'+target+'的 '+removeCount+' 个文件',yes=>{
-        for(const r of rows) if(r.kind==='delete' && !r.blocked) yes?selected.add(r.path):selected.delete(r.path)
+      allDeletes=tick(danger,'同时删除仅在'+target+'的 '+describeFiles(removeCount-folderDeletes,folderDeletes),yes=>{
+        for(const r of deletions) yes?selected.add(r.path):selected.delete(r.path)
         list();update()
       })
+    }
+    if(folderDeletes){
+      const empty=deletions.filter(r=>r.folder&&r.empty)
+      if(!undo && empty.length && empty.length<rows.length)btn(this.body,'只选已有空目录（'+empty.length+'）',()=>{
+        selected.clear()
+        for(const r of empty)selected.add(r.path)
+        list();update()
+      },'qs-wide')
+      el(this.body,'div','qs-sub','只删空目录。有隐藏文件、排除项或未勾选内容的目录会保留。')
     }
     if (normal.length>1) btn(this.body,'全选 / 取消选择非删除项',()=>{
       const all=normal.every(r=>selected.has(r.path))
@@ -274,7 +290,11 @@ class Dashboard extends Modal {
       const picked=rows.filter(r=>selected.has(r.path))
       const count=k=>picked.filter(r=>r.kind===k).length
       info.textContent='新增 '+count('add')+'　覆盖 '+count('replace')+'　删除 '+count('delete')
-      hint.textContent='覆盖前自动备份。'+(preview.ignored?'已排除 '+preview.ignored+' 项。':'')+(removeCount?'未勾选的文件会保留。':'')
+      if(allDeletes){
+        allDeletes.checked=count('delete')===removeCount
+        allDeletes.indeterminate=count('delete')>0&&!allDeletes.checked
+      }
+      hint.textContent='操作前自动备份。'+(preview.ignored?'已排除 '+preview.ignored+' 项。':'')+(removeCount&&!folderDeletes?'未勾选的项目会保留。':'')
       submit.textContent='确认'+verb+' '+selected.size+' 项'
       submit.disabled=!selected.size
       submit.classList.toggle('mod-warning',!!count('delete'))
@@ -287,8 +307,8 @@ class Dashboard extends Modal {
         const box=el(row,'input')
         box.type='checkbox';box.checked=selected.has(r.path);box.disabled=!!r.blocked
         box.onchange=()=>{box.checked?selected.add(r.path):selected.delete(r.path);update()}
-        el(row,'span','qs-kind qs-'+r.kind,r.blocked?'跳过':({add:'新增',replace:'覆盖',delete:'删除'})[r.kind])
-        el(row,'span','qs-path',r.path)
+        el(row,'span','qs-kind qs-'+r.kind,r.blocked?'跳过':r.folder?(r.kind==='delete'?'删空目录':'恢复目录'):({add:'新增',replace:'覆盖',delete:'删除'})[r.kind])
+        el(row,'span','qs-path',itemPath(r))
         if(r.blocked)el(item,'div','qs-alert',r.blocked)
         else if (r.kind==='replace' && /\.(md|txt|json|canvas|base|csv)$/i.test(r.path)) {
           const details=el(item,'details','qs-compare')
@@ -307,25 +327,36 @@ class Dashboard extends Modal {
   }
   confirm(preview,remote,chosen) {
     const selected=new Set(chosen)
-    const n=preview.rows.filter(r=>selected.has(r.path)&&r.kind==='delete').length
+    const deletions=preview.rows.filter(r=>selected.has(r.path)&&r.kind==='delete')
+    const dirs=deletions.filter(r=>r.folder).length
     const s=this.p.settings, dir=preview.dir
     const execute=()=>this.run('正在保存',async()=>{
       await this.flush(preview.path)
       if (dir==='push') this.cached=null
       const result=await apply({preview,selected,remote,disk:this.disk,backups:this.p.backups,repo:repoID(s),progress:this.progress})
-      const title=(preview.undo?'恢复':labelDir(dir))+'完成 · '+result.count+' 个文件'
-      this.p.save({...s,last:formatTime(Date.now())+'　'+title})
-      if(this.closed){new Notice(title);return}
+      const summary=describeFiles(result.count,result.folderCount)
+      const mixed=result.count&&result.folderCount
+      const title=(preview.undo?'恢复':labelDir(dir))+'完成 · '+(mixed?(result.count+result.folderCount)+' 项':summary)
+      const skipped=result.skippedFolders
+      const status=title+(skipped.length?'，保留 '+skipped.length+' 个目录':'')
+      this.p.save({...s,last:formatTime(Date.now())+'　'+status})
+      if(this.closed){new Notice(status);return}
       this.page(title)
-      el(this.body,'div','qs-ok',dir==='push'?'云端已核对 · '+result.oid.slice(0,8):'已逐个核对本机文件。')
+      const message=dir==='push'?'云端已核对 · '+result.oid.slice(0,8)
+        :result.folderCount||result.count?'已核对 '+summary+'。':'没有更改本机内容。'
+      el(this.body,'div','qs-ok',message)
+      if(skipped.length){
+        el(this.body,'div','qs-alert','保留 '+skipped.length+' 个目录，可能仍有文件、子目录或无法安全删除。')
+        for(const path of skipped)el(this.body,'div','qs-path',path+'/')
+      }
       el(this.body,'div','qs-path',preview.path||display(s))
-      el(this.body,'div','qs-sub','已保存操作前的版本，可在这台设备上恢复。')
+      if(result.count||result.folderCount)el(this.body,'div','qs-sub','已保存操作前的版本，可在这台设备上恢复。')
       btn(this.footer,'查看恢复记录',()=>this.history(),'','history')
     },preview.undo?()=>this.history():()=>this.prepare(dir,preview.path))
-    if (!n) return execute()
+    if (!deletions.length) return execute()
     this.page('确认删除',display(s))
-    el(this.body,'div','qs-alert','将从'+(dir==='push'?'云端':'本机')+'删除以下 '+n+' 个文件。其余勾选的变更也会一起执行。')
-    for(const r of preview.rows) if(selected.has(r.path)&&r.kind==='delete')el(this.body,'div','qs-path',r.path)
+    el(this.body,'div','qs-alert','将从'+(dir==='push'?'云端':'本机')+'删除以下 '+describeFiles(deletions.length-dirs,dirs)+'。'+(dirs?'仅删除空目录，仍有内容的目录会保留。':'')+'其余勾选的变更也会一起执行。')
+    for(const r of deletions)el(this.body,'div','qs-path',itemPath(r))
     btn(this.footer,'删除并执行',execute,'mod-warning')
   }
   history() {

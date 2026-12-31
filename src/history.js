@@ -35,10 +35,22 @@ class History {
       return op
     },true)
   }
-  async finish(id) {
+  async finish(id,skippedFolders=[]) {
     return this.run((data,index)=>{
       const get=index.get(id)
-      get.onsuccess=()=>{if(get.result) index.put({...get.result,done:true},id)}
+      get.onsuccess=()=>{
+        if(!get.result)return
+        if(!skippedFolders.length) {index.put({...get.result,done:true},id);return}
+        const skipped=new Set(skippedFolders)
+        const request=data.get(id)
+        request.onsuccess=()=>{
+          const record=request.result
+          record.items=record.items.filter(item=>!item.folder||!skipped.has(item.path))
+          if(!record.items.length){data.delete(id);index.delete(id);return}
+          data.put(record,id)
+          index.put({...get.result,done:true,count:record.items.length,first:record.items[0].path},id)
+        }
+      }
     },true)
   }
   async list() {return (await this.run((d,i)=>i.getAll())).reverse()}

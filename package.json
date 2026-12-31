@@ -1,6 +1,6 @@
 {
   "name": "qing-sync",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "private": true,
   "description": "Qing Git Sync for Obsidian",
   "scripts": {

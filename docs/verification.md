@@ -1,4 +1,4 @@
-# 1.0.3 验证记录
+# 1.0.4 验证记录
 
 ## 从源码复现
 
@@ -11,6 +11,14 @@ gh attestation verify main.js --repo jibinlonga/obsidian-github-sync
 gh attestation verify manifest.json --repo jibinlonga/obsidian-github-sync
 gh attestation verify styles.css --repo jibinlonga/obsidian-github-sync
 ```
+
+## 目录清理回归
+
+1.0.3 在手机模拟模式下删除仅在本机的测试笔记后，嵌套目录仍存在，之前遗留的空目录也没有出现在预览中。
+
+在 360 × 640 触摸界面中检查默认不删除、只选已有空目录、返回取消、整库清理、恢复和预览后新增隐藏文件。对比隔离库的实际目录和文件内容。另用内存测试检查远端已有目录、忽略规则、独立仓库、未勾选文件、读取失败、备份失败和不同文件适配器的处理。
+
+[手机清理预览](mobile-folders.png) · [确认清单](mobile-folders-confirm.png) · [执行结果](mobile-folders-done.png) · [恢复预览](mobile-folders-undo.png)
 
 ## 手动配置
 
@@ -35,7 +43,7 @@ gh attestation verify styles.css --repo jibinlonga/obsidian-github-sync
 ```sh
 npm run build
 node test/desktop.cjs
-node test/desktop.cjs --mobile
+node test/desktop.cjs --mobile --folders
 node test/desktop.cjs --settings
 ```
 

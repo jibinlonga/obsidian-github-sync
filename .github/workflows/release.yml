@@ -1,7 +1,7 @@
-name: Release Qing Git Sync 1.0.3
+name: Release Qing Git Sync 1.0.4
 on:
   push:
-    branches: ['codex/release-1.0.3']
+    branches: ['codex/release-1.0.4']
 
 permissions:
   contents: read
@@ -26,11 +26,11 @@ jobs:
           npm ci
           npm run build
           npm test
-          jq -e '.id == "qing-sync" and .version == "1.0.3"' manifest.json
+          jq -e '.id == "qing-sync" and .version == "1.0.4"' manifest.json
           git diff --exit-code --stat -- package.json package-lock.json release/qing-sync/ manifest.json styles.css
           for file in main.js manifest.json styles.css; do
             cmp "$file" "release/qing-sync/$file"
-            unzip -p release/qing-sync-1.0.3.zip "qing-sync/$file" | cmp "$file" -
+            unzip -p release/qing-sync-1.0.4.zip "qing-sync/$file" | cmp "$file" -
           done
           sha256sum main.js manifest.json styles.css
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -77,14 +77,14 @@ jobs:
             done
           done
           test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq '.sha')" = "$GITHUB_SHA"
-          gh release create 1.0.3 main.js manifest.json styles.css \
-            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title 'Qing Git Sync 1.0.3' \
+          gh release create 1.0.4 main.js manifest.json styles.css \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title 'Qing Git Sync 1.0.4' \
             --notes-file - <<'NOTES'
-          This release fixes the dialog height rules on desktop and mobile. After setup, the sync panel shows connection status without covering the close button on small screens.
+          Whole-vault pulls can now remove local-only folders after their last selected file is deleted. To clean up empty folders left by older versions, use the empty-folder shortcut in the pull preview. Review the deletion list before confirming. Recovery includes empty folders.
 
-          The [English guide](https://github.com/jibinlonga/obsidian-github-sync/blob/1.0.3/README.md) covers setup, choosing a version and recovery. The build uses npm ci and publishes the three Obsidian files with GitHub artifact attestations.
+          轻同步 1.0.4 支持清理整库拉取后留下的空目录。只想清理旧空目录时，在预览中点「只选已有空目录」。如需同时删除本机多余文件，请核对删除清单后再确认。未勾选的文件保留，目录有内容时跳过。可在操作设备上恢复。
 
-          轻同步 1.0.3 修复了电脑和手机弹窗高度样式，连接成功后直接在同步面板内显示状态。保留现有连接设置和恢复记录。需要 Obsidian 1.11.4 或更高版本。
+          手动更新时先停用插件，解压安装包，覆盖原 qing-sync 目录内的同名文件，再启用插件。请保留原有笔记库和插件配置。
 
-          [中文使用指南](https://github.com/jibinlonga/obsidian-github-sync/blob/1.0.3/README.zh-CN.md) · [手动安装包](https://github.com/jibinlonga/obsidian-github-sync/raw/refs/tags/1.0.3/release/qing-sync-1.0.3.zip)
+          [中文使用指南](https://github.com/jibinlonga/obsidian-github-sync/blob/1.0.4/README.zh-CN.md) · [手动安装包](https://github.com/jibinlonga/obsidian-github-sync/raw/refs/tags/1.0.4/release/qing-sync-1.0.4.zip)
           NOTES

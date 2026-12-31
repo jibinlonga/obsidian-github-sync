@@ -26,6 +26,36 @@ function conflict(path,bytes) {
 class VaultDisk {
   constructor(vault) { this.v=vault }
   list() {return this.v.getFiles().map(f=>f.path)}
+  folders() {return this.v.getAllFolders(false).map(d=>d.path)}
+  contents(path) {return this.v.adapter.list(path)}
+  async createFolder(path) {
+    checkFile(path)
+    for (const dir of [...parents(path),path]) {
+      if (!await this.exists(dir)) await this.v.createFolder(dir)
+      else check((await this.v.adapter.stat(dir))?.type==='folder','同名文件阻止恢复目录，请重新预览。')
+    }
+  }
+  async removeEmptyFolder(path) {
+    checkFile(path)
+    const adapter=this.v.adapter
+    const folder=this.v.getFolderByPath(path)
+    if (!folder || folder.path!==path || folder.isRoot()) return false
+    const empty=async()=>{
+      const {files,folders}=await adapter.list(path)
+      return !files.length && !folders.length && !folder.children.length && this.v.getFolderByPath(path)===folder
+    }
+    if (!await empty()) return false
+    try {
+      await adapter.rmdir(path,false)
+    } catch(err) {
+      // Some adapters use fs.rm for non-recursive rmdir, even on empty folders.
+      // Only this specific failure can fall back to the vault's local trash.
+      const isDir=['EISDIR','ERR_FS_EISDIR'].includes(err?.code)||/\bEISDIR\b/.test(err?.message)
+      if (!isDir || !await empty()) return false
+      await this.v.trash(folder,false)
+    }
+    return !await this.exists(path)
+  }
   async exists(p) {return this.v.adapter.exists(p)}
   async rule(p) {return await this.exists(p) ? this.v.adapter.read(p) : ''}
   async read(p) {
@@ -53,7 +83,7 @@ class VaultDisk {
   }
 }
 
-async function scope(disk,remote,paths,exclude='') {
+async function scope(disk,remote,paths,exclude='',folders=false) {
   const rules=new Map(), nested=new Set(), chosen=new Set(), slots=new Map()
   const ignoreFile=async (prefix)=>{
     if (rules.has(prefix)) return rules.get(prefix)
@@ -74,9 +104,10 @@ async function scope(disk,remote,paths,exclude='') {
     let ok=true
     for (const prefix of ['',...parents(p).map(x=>x+'/')]) {
       const rule=await ignoreFile(prefix)
-      if (nested.has(prefix)||rule.ignores(p.slice(prefix.length))||remote?.blocked.has(prefix.slice(0,-1))) {ok=false;break}
+      if (nested.has(prefix)||rule.ignores(p.slice(prefix.length)+(folders?'/':''))||remote?.blocked.has(prefix.slice(0,-1))) {ok=false;break}
     }
     if (!ok || remote?.blocked.has(p)) continue
+    if (folders && await disk.exists(p+'/.git')) continue
     for(const part of [...parents(p),p]) {
       const id=fold(part), prev=slots.get(id)
       check(!prev || prev===part,'发现仅大小写或字符形式不同的路径「'+part+'」。请先统一文件名。')
@@ -85,6 +116,31 @@ async function scope(disk,remote,paths,exclude='') {
     chosen.add(p)
   }
   return chosen
+}
+
+// Git normally has no entries for empty folders. Include leftovers from earlier
+// pulls, even when the current comparison has no file changes.
+async function localFolders(disk,remote,local,rows,exclude) {
+  const keep=new Set()
+  const protect=path=>{for(const part of [...parents(path),path]) keep.add(fold(part))}
+  for(const path of remote.folders.keys()) if(path) keep.add(fold(path.slice(0,-1)))
+  for(const path of remote.files.keys()) keep.add(fold(path))
+  for(const path of remote.blocked) protect(path)
+  const removing=new Set(rows.filter(r=>r.kind==='delete').map(r=>r.path))
+  for(const path of local) if(!removing.has(path)) protect(path)
+  const candidates=disk.folders().filter(p=>allowed(p)&&!keep.has(fold(p)))
+  const safe=await scope(disk,remote,candidates,exclude,true)
+  // The vault index can omit hidden files. Check actual children, and only
+  // offer a parent when every child could be removed in this preview.
+  const planned=new Map()
+  for(const path of [...safe].sort((a,b)=>b.length-a.length)) {
+    let children
+    try {children=await disk.contents(path)} catch {continue}
+    if(children.files.some(p=>!removing.has(p))||children.folders.some(p=>!planned.has(p)))continue
+    const empty=!children.files.length && children.folders.every(p=>planned.get(p).empty)
+    planned.set(path,{path,folder:true,kind:'delete',empty})
+  }
+  return [...planned.values()].sort((a,b)=>a.path.localeCompare(b.path,'zh'))
 }
 function entry(path,before,after,mode) {
   return {path,before,after,mode,kind:after===null?'delete':before===null?'add':'replace'}
@@ -122,15 +178,28 @@ async function plan({remote,disk,dir,path='',exclude='',progress=()=>{}}) {
     if (conflict(file,row.after)) row.blocked='内容中有未解决的合并标记，已跳过'
     rows.push(row)
   }
+  if (dir==='pull' && !path && disk.folders) {
+    progress('正在检查本机多余目录…')
+    for (const row of await localFolders(disk,remote,local,rows,exclude)) rows.push(row)
+  }
   return {dir,rows,path,exclude,head:remote.head,unchanged,ignored:path?0:names.size-selected.size}
 }
 async function undoPlan({record,remote,disk,exclude=''}) {
   const dir=record.dir, rows=[]
   check(dir==='pull'||dir==='push','备份类型不正确。')
-  const names=new Set(record.items.map(i=>i.path))
+  const names=new Set(record.items.filter(i=>!i.folder).map(i=>i.path))
   const safe=await scope(disk,remote,names,exclude)
+  const folders=await scope(disk,remote,record.items.filter(i=>i.folder).map(i=>i.path),exclude,true)
   let unchanged=0
   for (const item of record.items) {
+    if (item.folder) {
+      check(dir==='pull','目录备份类型不正确。')
+      if (!folders.has(item.path)) {unchanged++;continue}
+      const exists=await disk.exists(item.path)
+      if (exists===item.before) {unchanged++;continue}
+      rows.push({path:item.path,folder:true,kind:item.before?'add':'delete'})
+      continue
+    }
     check(safe.has(item.path),'恢复范围包含当前已排除的路径，请先查看排除规则。')
     const now=await (dir==='pull'?disk:remote).read(item.path)
     const id=await digest(now)
@@ -145,8 +214,10 @@ async function undoPlan({record,remote,disk,exclude=''}) {
 const stale='预览后本机文件有变化，已暂停。请重新预览。'
 async function apply({preview,selected,disk,remote,backups,repo,progress=()=>{}}) {
   const {dir,undo}=preview, pull=dir==='pull'
-  const rows=preview.rows.filter(r=>selected.has(r.path) && !r.blocked)
-  check(rows.length>0,'请选择需要同步的文件。')
+  const picked=preview.rows.filter(r=>selected.has(r.path) && !r.blocked)
+  const rows=picked.filter(r=>!r.folder), folders=picked.filter(r=>r.folder)
+  check(picked.length>0,'请选择需要同步的文件或目录。')
+  check(!folders.length || (pull && !preview.path),'只有整库拉取和本机恢复可以处理目录。')
   if (pull && undo) remote=null
   if (remote) check(preview.head===remote.head,'云端已变化，请重新预览。')
   const safe=await scope(disk,remote,rows.map(r=>r.path),preview.exclude)
@@ -158,16 +229,27 @@ async function apply({preview,selected,disk,remote,backups,repo,progress=()=>{}}
     }
     items.push({path:row.path,before:row.before,mode:row.mode,expected:await digest(row.after)})
   }
+  const safeFolders=await scope(disk,remote,folders.map(r=>r.path),preview.exclude,true)
+  for(const row of folders) {
+    check(safeFolders.has(row.path)&&!remote?.folders.has(row.path+'/'),'目录范围有变化，请重新预览。')
+    check(await disk.exists(row.path)===(row.kind==='delete'),stale)
+    items.push({path:row.path,folder:true,before:row.kind==='delete'})
+  }
   if (remote) await remote.verify()
   progress('正在保存覆盖前的版本…')
   const id=await backups.add({dir,repo,items,undo:!!undo,time:Date.now(),head:preview.head})
-  let oid
+  let oid,folderCount=0
+  const skippedFolders=[]
   if (!pull) {
     progress('正在推送并核对云端…')
     oid=await remote.publish(rows,'轻同步 · '+(undo?'恢复':'更新')+' '+rows.length+' 个文件')
   } else {
     let done=0
     try {
+      for (const row of folders.filter(r=>r.kind==='add').sort((a,b)=>a.path.length-b.path.length)) {
+        await disk.createFolder(row.path)
+        folderCount++
+      }
       for(const row of rows) {
         progress('正在写入本机 '+(done+1)+' / '+rows.length+' …')
         check(await digest(await disk.read(row.path))===await digest(row.before),stale)
@@ -175,9 +257,19 @@ async function apply({preview,selected,disk,remote,backups,repo,progress=()=>{}}
         check(await digest(await disk.read(row.path))===items[done].expected,'写入校验失败。')
         done++
       }
+      // Children must be gone before their parent can be removed. Only attempt
+      // the exact folder paths explicitly selected in the confirmed preview.
+      const prune=folders.filter(r=>r.kind==='delete').sort((a,b)=>b.path.length-a.path.length)
+      for(const [i,row] of prune.entries()) {
+        progress('正在检查空目录 '+(i+1)+' / '+prune.length+' …')
+        let removed=false
+        try { removed=await disk.removeEmptyFolder(row.path) } catch { /* Keep unreadable or busy folders. */ }
+        if(removed) folderCount++
+        else skippedFolders.push(row.path)
+      }
     } catch (err) {throw new Hint((err instanceof Hint?err.message:'本机写入中断。')+' 已核对 '+done+' 个文件。可重新预览，或从「恢复」撤回已写入的部分。')}
   }
-  try {await backups.finish(id)} catch { /* The durable pending copy is still recoverable. */ }
-  return {count:rows.length,oid}
+  try {await backups.finish(id,skippedFolders)} catch { /* The durable pending copy is still recoverable. */ }
+  return {count:rows.length,oid,folderCount,skippedFolders}
 }
 module.exports={VaultDisk,allowed,plan,apply,undoPlan,scope,text,conflict}
