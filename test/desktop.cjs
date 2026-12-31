@@ -13,7 +13,10 @@ async function test(){
   put(path.join(vault,'.obsidian','app.json'),'{}')
   const pluginPath=path.join(vault,'.obsidian','plugins','qing-sync')
   fs.cpSync('release/qing-sync',pluginPath,{recursive:true})
-  put(path.join(pluginPath,'data.json'),JSON.stringify({url:address,branch:'main'}))
+  // Both legacy sources must be ignored by a clean installation.
+  put(path.join(pluginPath,'data.json'),JSON.stringify({url:'https://gitee.com/test/preset.git',branch:'legacy'}))
+  put(path.join(vault,'.git','config'),'[remote "origin"]\n url = https://gitee.com/test/auto.git\n')
+  put(path.join(vault,'.git','HEAD'),'ref: refs/heads/legacy\n')
   put(path.join(userdata,'obsidian.json'),JSON.stringify({vaults:{'b0eefadecafe2026':{path:vault,ts:Date.now(),open:true}},disableGpu:true}))
   put(path.join(userdata,'language.txt'),'zh')
   const exe=path.join(process.env.ProgramFiles,'Obsidian','Obsidian.exe')
@@ -40,11 +43,52 @@ async function test(){
     const log=async()=>console.log((await pg.locator('body').innerText()).slice(-450))
     await pg.bringToFront()
     const b=label=>pg.locator(".qs-window").getByRole('button',{name:label,exact:true})
+    const enterSettings=async (click,name)=>{
+      const panel=pg.locator('.qs-window')
+      const url=panel.locator('input[type=url]'), token=panel.locator('input[type=password]')
+      const user=panel.locator('input[type=text]').nth(1)
+      await url.waitFor()
+      assert.equal(await url.inputValue(),'')
+      assert.equal(await user.inputValue(),'')
+      assert.equal(await token.inputValue(),'')
+      assert.equal(await panel.locator('input[type=text]').first().inputValue(),'main')
+      await snap(name+'-manual')
+      await click(b('保存并测试连接'))
+      await panel.getByText('请填写笔记仓库的 HTTPS 地址。').waitFor()
+      await url.fill('https://gitee.com/test/example.git')
+      await click(b('保存并测试连接'))
+      await panel.getByText('请填写 Gitee 登录用户名。').waitFor()
+      await user.fill('demo')
+      await click(b('保存并测试连接'))
+      await panel.getByText('请填写 Gitee 私人令牌。').waitFor()
+      assert.equal(downloads(),0)
+      await user.fill('')
+      await url.fill(address)
+      await click(b('保存并测试连接'))
+      console.log('PASS blank setup, manual URL, Gitee username and token checks')
+    }
     const trust=pg.getByRole('button',{name:/trust (?:the )?author|信任(?:仓库)?作者|trust.*vault/i})
     if(await trust.count()) {await trust.first().click();await delay(1500)}
     const ribbon=pg.locator('.side-dock-ribbon-action[aria-label="轻同步"]')
     await ribbon.first().waitFor({timeout:18000}).catch(()=>{}); if(!await ribbon.count()){await log();await snap('desktop-first');throw Error('ribbon missing')}
     await delay(550)
+    if(process.argv.includes('--settings')){
+      const win=browser.contexts()[0].pages().find(w=>w.url()==='about:blank')||pg
+      await win.bringToFront()
+      await win.getByText('轻同步',{exact:true}).first().click()
+      const view=win.locator('.qs').filter({has:win.locator('input[type=url]')})
+      await view.waitFor({timeout:6500})
+      assert.equal(await view.locator('input[type=url]').inputValue(),'')
+      assert.equal(await view.locator('input[type=password]').inputValue(),'')
+      await win.screenshot({path:'qa/desktop-settings.png'})
+      await view.locator('input[type=url]').fill(address)
+      await view.getByRole('button',{name:'保存并测试连接'}).click()
+      await view.getByText(/已连接/).waitFor({timeout:10000})
+      assert.equal(await view.locator('input[type=url]').inputValue(),address+'.git')
+      assert.equal(downloads(),1)
+      console.log('PASS native plugin settings tab: direct editing and saved connection')
+      return
+    }
     for(const w of browser.contexts()[0].pages()) {
       if(w!==pg && (await w.title()).includes('轻同步测试库')) await w.close()
     }
@@ -84,7 +128,7 @@ async function test(){
       await snap('mobile-menu')
       await tap(item)
       await pg.locator('.qs-window').waitFor()
-      await tap(b('保存并测试连接'))
+      await enterSettings(tap,'mobile')
       await b('推送到云端').first().waitFor()
       await delay(350)
       await snap('mobile-home')
@@ -137,7 +181,7 @@ async function test(){
         if (await frame.locator('.qs-window').count()){pg=frame;break}
       }
     }
-    await b('保存并测试连接').click()
+    await enterSettings(el=>el.click(),'desktop')
     await b('推送到云端').first().waitFor()
     await delay(350)
     await snap('desktop-home')

@@ -1,9 +1,8 @@
 const {Plugin,Modal,Notice,TFile,MarkdownView,PluginSettingTab,setIcon,requestUrl}=require('obsidian')
-const {config,connect,friendly,check}=require('./remote')
+const {connect,friendly,check}=require('./remote')
 const {VaultDisk,plan,apply,undoPlan,scope,text,allowed}=require('./core')
 const {History}=require('./history')
-const key='qing-sync-settings-v1'
-const identity=()=>Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,'0')).join('')
+const {key,loadSettings,testAndSave,credentials}=require('./settings')
 const repoID=s=>s.url+' · '+s.branch
 const display=s=>s.url.replace(/^https?:\/\//,'').replace(/\.git$/,'')+' · '+s.branch
 const labelDir=d=>d==='pull'?'拉取':'推送'
@@ -42,22 +41,67 @@ function field(p,label,value,placeholder,kind='text') {
   return i
 }
 function oldGit(app) {return app.plugins?.enabledPlugins?.has('obsidian-git')}
-async function detect(app,preset) {
-  const adapter=app.vault.adapter
-  try {
-    if (await adapter.exists('.git/config')) {
-      const raw=await adapter.read('.git/config')
-      const origin=raw.split(/^\s*\[/m).find(s=>/^remote "origin"\]/i.test(s))
-      let url=origin?.match(/^\s*url\s*=\s*(\S+)/m)?.[1]||''
-      url=url.replace(/^git@(gitee\.com|github\.com):/,'https://$1/').replace(/^https:\/\/[^/]+@/,'https://')
-      const head=await adapter.read('.git/HEAD')
-      const branch=head.match(/^ref: refs\/heads\/(\S+)/)?.[1]||'main'
-      return config({url,branch})
+function connectionForm(plugin,body,footer,success) {
+  const s=plugin.settings
+  el(body,'div','qs-sub','每台设备单独填写。电脑和手机请使用同一个笔记仓库和分支。')
+  const input=field(body,'仓库地址',s.url,'粘贴笔记仓库的 HTTPS 地址','url')
+  const branch=field(body,'分支',s.branch,'main')
+  const user=field(body,'登录用户名',s.user,'Gitee 或 GitHub 用户名')
+  const secret=field(body,'私人令牌','',plugin.token()?'已保存，留空沿用':'粘贴有仓库读写权限的令牌','password')
+  const clear=btn(body,'清除此设备的令牌',()=>{
+    if(plugin.busy)return
+    plugin.app.secretStorage.setSecret(s.secret,'')
+    plugin.save({...plugin.settings,connected:false})
+    secret.value=''
+    clear.remove()
+    hint()
+    info.className='qs-sub'
+    info.textContent='已清除本机令牌。请重新填写并测试连接。'
+  },'qs-wide')
+  const hint=()=>{
+    const same=input.value.trim().replace(/\/+$/,'').replace(/\.git$/,'')===s.url.replace(/\.git$/,'') && user.value.trim()===s.user
+    const saved=!!plugin.token()
+    clear.hidden=!saved
+    clear.style.display=saved?'':'none'
+    secret.placeholder=saved && same?'已保存，留空沿用':saved?'仓库或账号已变更，请填写新令牌':'粘贴有仓库读写权限的令牌'
+  }
+  input.oninput=user.oninput=hint
+  hint()
+  el(body,'div','qs-sub','Gitee 需要用户名和私人令牌。令牌仅存入此设备的 Obsidian 密钥存储，切换仓库或账号需重新填写。')
+  const more=el(body,'details','qs-more')
+  el(more,'summary','','同步范围与排除规则')
+  el(more,'div','qs-sub','自动跳过隐藏目录、配置、插件、嵌套仓库、临时文件和忽略项。每行一条排除规则，可写 私人目录/ 或 *.zip。')
+  const exclude=field(more,'额外排除',s.exclude,'例如 仅在本机/','textarea')
+  const info=el(body,'div','qs-sub')
+  info.setAttribute('role','status')
+  const save=btn(footer,'保存并测试连接',async()=>{
+    if(plugin.busy)return
+    plugin.busy=true
+    const controls=[input,branch,user,secret,clear,exclude,save]
+    controls.forEach(c=>c.disabled=true)
+    let remote
+    try {
+      info.className='qs-sub'
+      info.textContent='正在检查连接…'
+      save.textContent='正在连接…'
+      remote=await testAndSave(plugin,{url:input.value,branch:branch.value,user:user.value,token:secret.value,exclude:exclude.value},
+        (cfg,token)=>connect(cfg,token,requestUrl,msg=>{info.textContent=msg}))
+      secret.value=''
+    } catch(e) {
+      info.className='qs-alert'
+      info.textContent=friendly(e)
+      info.scrollIntoView({block:'nearest'})
+    } finally {
+      plugin.busy=false
+      controls.forEach(c=>c.disabled=false)
+      save.textContent='保存并测试连接'
     }
-  } catch {}
-  try {return config(preset||{})} catch {return {url:'',branch:'main',user:''}}
+    if(remote) {
+      new Notice('连接成功 · '+plugin.settings.branch+' · '+remote.head.slice(0,8))
+      await success(remote)
+    }
+  },'mod-cta')
 }
-
 class Dashboard extends Modal {
   constructor(plugin,action) {
     super(plugin.app)
@@ -117,7 +161,7 @@ class Dashboard extends Modal {
     const s=this.p.settings
     this.page('轻同步',s.url?display(s):'尚未连接仓库',false)
     if (oldGit(this.app)) el(this.body,'div','qs-alert','原来的 Git 插件仍在运行。请先关闭它的自动拉取和推送，避免两边同时改文件。')
-    if (!s.url) btn(this.body,'连接仓库',()=>this.setup(),'mod-cta qs-wide','link')
+    if (!s.url || !s.connected) btn(this.body,'连接仓库',()=>this.setup(),'mod-cta qs-wide','link')
     else {
       const section=(title,path)=>{
         const card=el(this.body,'section','qs-card')
@@ -137,55 +181,22 @@ class Dashboard extends Modal {
     btn(this.footer,'连接设置',()=>this.setup(),'','settings')
   }
   setup() {
-    const s=this.p.settings
-    this.page('连接设置',s.url&&!s.connected?'已填入仓库地址和分支。请核对后填写登录用户名和私人令牌。':'每台设备只需设置一次。电脑和手机请选同一仓库、同一分支。')
-    const input=field(this.body,'仓库地址',s.url,'https://gitee.com/用户名/仓库名.git','url')
-    const branch=field(this.body,'分支',s.branch,'main')
-    const user=field(this.body,'登录用户名',s.user,'你的 Gitee 或 GitHub 用户名')
-    const saved=this.p.token()
-    const secret=field(this.body,'私人令牌', '',saved?'已保存，留空沿用':'粘贴有仓库读写权限的令牌','password')
-    el(this.body,'div','qs-sub','令牌交给本机的 Obsidian 密钥存储，不写进笔记或插件配置。更换账号或仓库请重新填写。')
-    if (saved) btn(this.body,'清除此设备的令牌',()=>{
-      this.cached=null
-      this.app.secretStorage.setSecret(s.secret,'')
-      secret.value='';secret.placeholder='已清除，请重新输入'
-      new Notice('已清除本机令牌')
-    },'qs-wide')
-    const more=el(this.body,'details','qs-more')
-    el(more,'summary','','同步范围与排除规则')
-    el(more,'div','qs-sub','自动跳过隐藏目录、配置、插件、嵌套仓库、临时文件和忽略项。每行一条排除规则，可写 私人目录/ 或 *.zip。')
-    const exclude=field(more,'额外排除',s.exclude,'例如 仅在本机/','textarea')
-    const info=el(this.body,'div','qs-sub')
-    btn(this.footer,'保存并测试连接',async()=>{
-      if(this.p.busy)return
-      try {
-        const cfg=config({url:input.value,branch:branch.value,user:user.value})
-        const same=cfg.user===s.user && cfg.url===s.url
-        const token=secret.value.trim()||(same?this.p.token():'')
-        check(!token || (cfg.user && cfg.url.startsWith('https://')),'请填写登录用户名并使用 HTTPS 仓库。')
-        const next={...s,...cfg,connected:false,exclude:exclude.value.trim(),last:repoID(s)===repoID(cfg)?s.last:''}
-        if(!same) next.secret='qing-sync-'+identity()
-        if(secret.value.trim()) this.app.secretStorage.setSecret(next.secret,token)
-        this.cached=null
-        this.p.save(next)
-        secret.value=''
-        await this.run('正在测试连接',async()=>{
-          const remote=await this.remote()
-          if(this.closed)return
-          this.p.save({...next,connected:true})
-          new Notice('连接成功 · '+cfg.branch+' · '+remote.head.slice(0,8))
-          if (this.action?.dir) {
-            const a=this.action
-            this.action=null
-            this.p.busy=false
-            return this.prepare(a.dir,this.current,remote)
-          }
-          this.home()
-        })
-      } catch(e) {info.className='qs-alert';info.textContent=friendly(e)}
-    },'mod-cta')
+    this.cached=null
+    this.page('连接设置')
+    connectionForm(this.p,this.body,this.footer,async remote=>{
+      if(this.closed)return
+      this.cached=remote
+      if (this.action?.dir) {
+        const a=this.action
+        this.action=null
+        return this.prepare(a.dir,this.current,remote)
+      }
+      this.home()
+    })
   }
   async remote() {
+    check(this.p.settings.connected,'请先在连接设置中填写信息并测试连接。')
+    credentials(this.p.settings,this.p.token())
     if (this.cached && await this.cached.isCurrent()) return this.cached
     this.cached=null
     const remote=await connect(this.p.settings,this.p.token(),requestUrl,this.progress)
@@ -351,15 +362,15 @@ class SettingsTab extends PluginSettingTab {
     this.containerEl.replaceChildren()
     const box=el(this.containerEl,'div','qs')
     el(box,'h3','','轻同步')
-    el(box,'div','qs-sub',this.p.settings.url?display(this.p.settings):'连接 Git 仓库，在不同设备之间传送笔记。')
-    btn(box,'连接设置',()=>this.p.show({setup:true}),'mod-cta qs-wide','settings')
-    btn(box,'打开同步面板',()=>this.p.show(),'qs-wide','cloud')
+    if(this.p.settings.connected)el(box,'div','qs-ok','已连接 · '+display(this.p.settings))
+    connectionForm(this.p,box,box,()=>{this.p.panel?.close();this.display()})
+    if(this.p.settings.connected)btn(box,'打开同步面板',()=>this.p.show(),'qs-wide','cloud')
   }
 }
 module.exports=class QingSync extends Plugin {
   async onload() {
     const loaded=this.app.loadLocalStorage(key)
-    this.settings=loaded || {...await detect(this.app,await this.loadData()),secret:'qing-sync-'+identity(),id:identity(),exclude:''}
+    this.settings=loadSettings(loaded,this.app.secretStorage)
     this.save(this.settings)
     this.backups=new History(this.settings.id)
     this.addRibbonIcon('cloud','轻同步',()=>this.show())
