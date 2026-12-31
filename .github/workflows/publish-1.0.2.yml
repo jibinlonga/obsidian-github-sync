@@ -1,0 +1,46 @@
+name: Publish Qing Git Sync 1.0.2
+on:
+  push:
+    branches: [codex/release-1.0.2]
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    if: github.repository == 'jibinlonga/obsidian-github-sync' && github.event.created
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      TARGET: 6b3400350114ae4454ced8d0d623600a6b135eec
+    steps:
+      - name: Verify files from the reviewed main commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$TARGET"
+          for file in main.js manifest.json styles.css; do
+            curl -fsSL --retry 2 -o "$file" "$base/release/qing-sync/$file"
+          done
+          curl -fsSL --retry 2 -o qing-sync-1.0.2.zip "$base/release/qing-sync-1.0.2.zip"
+          sha256sum -c - <<'SUMS'
+          bdf2698ec54680a2ee4c4d2d863768013db031df901740b13b860216762bdedc  main.js
+          7201b67ac79866f93dd4d7fd1074083eda38e352fe8b1d2c272b5cba720c4e26  manifest.json
+          ced47773c4ead27aa3caa4afcb02752c217e14cac1e42c89af964d9c15ab6fcb  styles.css
+          b17cddebe66890441b7876636c9a7363f375a5151c4107c2dfddcbbacd99ced2  qing-sync-1.0.2.zip
+          SUMS
+          jq -e '.id == "qing-sync" and .version == "1.0.2"' manifest.json
+      - name: Publish verified files for Obsidian
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq '.sha')" = "$TARGET"
+          gh release create 1.0.2 main.js manifest.json styles.css qing-sync-1.0.2.zip \
+            --repo "$GITHUB_REPOSITORY" --target "$TARGET" --title 'Qing Git Sync 1.0.2' \
+            --notes 'Sync individual notes or an entire vault with GitHub or Gitee. Preview changes and restore previous versions. The interface is in Simplified Chinese.
+
+          轻同步保留原有设置和中文操作界面。手动安装请下载 qing-sync-1.0.2.zip，将解压后的 qing-sync 文件夹放入 .obsidian/plugins/，在第三方插件中启用 Qing Git Sync。需要 Obsidian 1.11.4 或更高版本。
+
+          MIT License.'
