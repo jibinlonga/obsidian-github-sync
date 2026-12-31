@@ -1,0 +1,9 @@
+{
+  "id": "qing-sync",
+  "name": "轻同步",
+  "version": "1.0.0",
+  "minAppVersion": "1.11.4",
+  "description": "在手机和电脑之间用 Git 传送笔记与附件。选一篇或整个库，确认覆盖前先看清变化。",
+  "author": "Qing Sync",
+  "isDesktopOnly": false
+}

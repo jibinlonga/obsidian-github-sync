@@ -1,0 +1,9 @@
+{
+  "name": "qing-sync",
+  "version": "1.0.0",
+  "private": true,
+  "description": "轻同步 · Obsidian Git 文件同步",
+  "scripts": {"build":"node build.cjs","test":"node --test test/*.test.cjs"},
+  "dependencies": {"isomorphic-git":"1.47.3","ignore":"7.0.5","buffer":"6.0.3"},
+  "devDependencies": {"esbuild":"0.25.12","obsidian":"1.16.0"}
+}

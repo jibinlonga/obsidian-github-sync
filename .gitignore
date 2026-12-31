@@ -1,0 +1,11 @@
+node_modules/
+qa/
+data.json
+.env
+.env.*
+*.log
+*.pem
+*.key
+.DS_Store
+.vscode/
+.idea/

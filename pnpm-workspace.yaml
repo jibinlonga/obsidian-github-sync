@@ -1,0 +1,2 @@
+minimumReleaseAgeExclude:
+  - isomorphic-git@1.47.3

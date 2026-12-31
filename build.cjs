@@ -1,0 +1,24 @@
+const fs = require('node:fs')
+const esbuild = require('esbuild')
+const dir = 'release/qing-sync'
+fs.mkdirSync(dir, { recursive: true })
+for (const file of ['manifest.json', 'styles.css']) fs.copyFileSync(file, dir + '/' + file)
+const result = esbuild.buildSync({
+  entryPoints: ['src/main.js'], bundle: true, format: 'cjs', platform: 'browser',
+  target: ['chrome100', 'safari15.4'], minify: true, metafile: true, external: ['obsidian'],
+  inject: ['./src/buffer.js'], outfile: dir + '/main.js', legalComments:'inline'
+})
+for (const item of Object.values(result.metafile.outputs)) {
+  if (item.imports.some(x => x.path !== 'obsidian')) throw Error('Unexpected dependency')
+}
+const licenses = new Map()
+for (const name of Object.keys(result.metafile.inputs)) {
+  if (!name.includes('node_modules/')) continue
+  let folder = require('node:path').dirname(name)
+  while (!fs.existsSync(folder + '/package.json') && folder !== '.') folder = require('node:path').dirname(folder)
+  const p = JSON.parse(fs.readFileSync(folder + '/package.json','utf8'))
+  const license = fs.readdirSync(folder).find(f => /^licen[cs]e([.-].+)?$/i.test(f))
+  if (license) licenses.set(p.name+' '+p.version, fs.readFileSync(folder + '/' + license,'utf8'))
+}
+fs.writeFileSync(dir+'/NOTICE.txt',Array.from(licenses, ([k,v]) => k+'\n'+v).join('\n\n'))
+console.log('Built', dir, fs.statSync(dir+'/main.js').size, 'bytes')
