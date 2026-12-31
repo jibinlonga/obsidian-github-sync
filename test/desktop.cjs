@@ -43,6 +43,15 @@ async function test(){
     const log=async()=>console.log((await pg.locator('body').innerText()).slice(-450))
     await pg.bringToFront()
     const b=label=>pg.locator(".qs-window").getByRole('button',{name:label,exact:true})
+    const checkHeight=async ratio=>{
+      const sizes=await pg.locator('.qs-window').evaluate(e=>({
+        limit:parseFloat(getComputedStyle(e).maxHeight),
+        viewport:window.innerHeight, actual:e.getBoundingClientRect().height
+      }))
+      assert(Math.abs(sizes.limit-sizes.viewport*ratio)<1,JSON.stringify(sizes))
+      assert(sizes.actual<=sizes.limit+1,JSON.stringify(sizes))
+      console.log('PASS dialog height',sizes)
+    }
     const enterSettings=async (click,name)=>{
       const panel=pg.locator('.qs-window')
       const url=panel.locator('input[type=url]'), token=panel.locator('input[type=password]')
@@ -65,6 +74,8 @@ async function test(){
       await user.fill('')
       await url.fill(address)
       await click(b('保存并测试连接'))
+      await panel.getByText(/^连接成功 · /).waitFor()
+      assert.equal(await pg.locator('.notice').filter({hasText:'连接成功'}).count(),0)
       console.log('PASS blank setup, manual URL, Gitee username and token checks')
     }
     const trust=pg.getByRole('button',{name:/trust (?:the )?author|信任(?:仓库)?作者|trust.*vault/i})
@@ -132,6 +143,7 @@ async function test(){
       await b('推送到云端').first().waitFor()
       await delay(350)
       await snap('mobile-home')
+      await checkHeight(0.88)
       await tap(b('推送到云端').first())
       await b('确认推送 1 项').waitFor()
       await tap(pg.locator('.qs-compare summary'))
@@ -165,6 +177,10 @@ async function test(){
       await client.send('Emulation.setDeviceMetricsOverride',{width:360,height:640,deviceScaleFactor:1,mobile:true})
       await delay(350)
       await snap('mobile-small')
+      await checkHeight(0.88)
+      const lastButton=await b('推送到云端').last().boundingBox()
+      const footer=await pg.locator('.qs-window .qs-footer').boundingBox()
+      assert(lastButton.y+lastButton.height<=footer.y,'whole-vault actions covered by footer')
       assert(await pg.locator('.qs-window').evaluate(e=>e.scrollWidth<=e.clientWidth+1))
       await tap(b('拉取到本机').first())
       await pg.getByText('内容已一致，无需拉取。').waitFor()
@@ -185,6 +201,7 @@ async function test(){
     await b('推送到云端').first().waitFor()
     await delay(350)
     await snap('desktop-home')
+    await checkHeight(0.90)
     await log()
     await b('推送到云端').first().click()
     await b('确认推送 1 项').waitFor()

@@ -1,66 +1,56 @@
 # Qing Git Sync
 
-Sync one note or an entire vault with GitHub or Gitee. Preview changes before applying them and restore earlier versions on the device where you made the change. The interface is in Simplified Chinese.
+Qing Git Sync lets you choose which version of a note to keep when you edit it on two devices. You can pull a single file from GitHub or Gitee, push your local copy, or review changes across the whole vault. The plugin works on desktop and mobile without a separate Git installation. The interface is in Simplified Chinese.
 
-## 轻同步 · Obsidian 手机和电脑手动同步
+[中文使用指南](README.zh-CN.md) · [Download the installation ZIP](https://github.com/jibinlonga/obsidian-github-sync/raw/refs/tags/1.0.3/release/qing-sync-1.0.3.zip) · [GitHub release](https://github.com/jibinlonga/obsidian-github-sync/releases/tag/1.0.3)
 
-两台设备都改了同一篇笔记时，你可以选定要保留的版本。先看覆盖清单，再确认写入。可以只操作一篇，也可以操作整个笔记库。支持 GitHub 和 Gitee 的 HTTPS 仓库，无需在手机上安装 Git。
+## Set up your first device
 
-[下载 1.0.2 通用安装包](https://github.com/jibinlonga/obsidian-github-sync/raw/refs/heads/main/release/qing-sync-1.0.2.zip) · [查看安装文件](release/qing-sync/) · [测试记录](docs/verification.md)
+1. Back up your vault and choose a GitHub or Gitee repository with at least one commit. Use a private repository for personal notes. Pause other tools that sync the same files.
+2. Use Obsidian 1.11.4 or later. For manual installation, extract the ZIP and copy the `qing-sync` folder into `.obsidian/plugins/` in your vault. Alternatively, place the three files from the [release](https://github.com/jibinlonga/obsidian-github-sync/releases/tag/1.0.3) in `.obsidian/plugins/qing-sync/`. Enable **Qing Git Sync** in **Settings → Community plugins**.
+3. Open **Settings → Qing Git Sync** and enter your repository's HTTPS URL, branch and account details. Gitee requires a username and a personal access token. Public GitHub repositories allow anonymous reads. For pushes, grant the token write access to the target repository. Keep credentials out of the URL.
+4. Choose **保存并测试连接** (save and test). The connection test checks read access. Repeat setup on each device. Keep Obsidian in the foreground while syncing on mobile.
 
-<table><tr><td width="33%"><img src="docs/mobile-menu.png" alt="在笔记菜单找到轻同步"></td><td width="33%"><img src="docs/mobile-home.png" alt="当前文件与整个笔记库"></td><td width="33%"><img src="docs/mobile-preview.png" alt="覆盖前对照内容"></td></tr></table>
+## Try one note first
 
-以上是 Obsidian 手机模拟界面的测试库。请填写你自己的笔记仓库，截图里的本地测试地址仅用于演示。
+On desktop, open the note and click the cloud icon. On mobile, open the note menu **⋮** and select **轻同步**. You can also search for **Qing Git Sync** in the command palette.
 
-### 第一次使用
-
-1. 准备一个已有至少一次提交的笔记仓库，个人笔记建议使用私有仓库。先在一台设备上设置，确认无误后再连接其他设备。请关闭其他 Git 插件的自动同步，并检查是否有定时任务同时操作这个目录。
-2. 在 Obsidian 1.11.4 或更高版本中打开目标笔记库。下载上面的 ZIP，解压得到 `qing-sync` 文件夹。将整个文件夹放入笔记库的 `.obsidian/plugins/`。安装后应能找到 `.obsidian/plugins/qing-sync/main.js`。只复制插件目录，保留原来的其他配置。
-3. 在 **设置 → 第三方插件** 刷新列表并启用 **Qing Git Sync**。电脑可点左栏云朵。手机打开一篇笔记，点右上角 **⋮ → 轻同步**。也可从命令面板搜索 **Qing Git Sync**。
-4. 在 **设置 → Qing Git Sync** 直接填写笔记仓库的 HTTPS 地址、分支、登录用户名和私人令牌。首次打开面板也可以填写。电脑与手机各自设置，不从本机 Git 或安装包预填连接信息。Gitee 要求填写用户名和令牌，GitHub 公开仓库可匿名读取。请使用有对应仓库读写权限的令牌。前往 [Gitee 私人令牌](https://gitee.com/profile/personal_access_tokens) 或 [GitHub 访问令牌](https://github.com/settings/personal-access-tokens) 管理。点 **保存并测试连接**。测试成功后才保存设置，更换账号或仓库需要重新填写令牌。连接测试只检查读取，写权限在实际推送时验证。
-5. 推荐先用一篇测试笔记从电脑推送，再在手机点 **查找单个文件** 拉取。空白手机库第一次接收已有笔记，请点 **整个笔记库 → 拉取到本机**，保留默认的删除选项。
-
-Android 可在文件管理器中打开显示隐藏文件。iPhone 或 iPad 上如无法看到点号目录，可在能访问该笔记库的电脑上复制插件目录，再回到手机刷新插件列表。移动设备上操作期间请保持 Obsidian 在前台。
-
-[查看电脑配置界面](docs/desktop-settings.png) · [查看手机配置界面](docs/mobile-manual.png)
-
-### 怎么选
-
-| 想做的事 | 操作 |
+| Goal | Controls |
 | --- | --- |
-| 用云端版本替换本机当前笔记 | 当前文件 → 拉取到本机 |
-| 用本机版本替换云端当前笔记 | 当前文件 → 推送到云端 |
-| 下载本机没有的文件 | 查找单个文件 → 搜索文件名或路径 → 拉取 |
-| 只有部分文件想同步 | 整个笔记库 → 选择方向 → 在预览中勾选 |
-| 连同另一端多出来的文件一起清理 | 整个笔记库 → 选择方向 → 勾选同时删除 → 逐项检查 → 再次确认删除 |
-| 撤回刚才的覆盖 | 在执行操作的设备上点恢复 → 选择记录 → 预览恢复本机或云端 |
+| Send the current note to the repository | 当前文件 → 推送到云端 |
+| Replace the current note with its remote copy | 当前文件 → 拉取到本机 |
+| Download a file missing from this device | 查找单个文件 → search by name or path → 拉取 |
+| Select several changes | 整个笔记库 → choose a direction → select files in the preview |
+| Undo a change on the device where you made it | 恢复 → select a record → preview and confirm |
 
-**手机改了 A，电脑改了 B**。先从手机单独推送 A，再从电脑单独推送 B，最后各自拉取另一篇。若直接整库推送，默认会覆盖同路径但内容不同的文件。对照内容只显示文本开头的 4096 字节。未勾选的文件保持原样。重命名通常表现为新增路径和旧路径，清理旧路径需单独勾选。
+For example, if you edited note A on your phone and note B on your computer, push A from your phone and B from your computer before pulling the other note on each device. If both devices edited the same note, compare the versions before choosing one. The text preview shows only the first 4,096 bytes.
 
-### 覆盖、删除与恢复
+### What changes when you confirm
 
-- 只在手动触发时联网。单文件操作仅写入所选路径。整库默认新增和覆盖，保留目标端独有文件。单文件找不到来源时不会触发删除。
-- 推送以刚读取的云端版本为父提交，一次写入所选变更并核对分支。保留云端旧提交，不改写历史。删除会从分支当前版本移除文件，历史版本仍可访问。
-- 预览后云端变了就重新预览。本机所选文件发生改变时也会暂停。断网时如无法确认推送结果，请先重新预览，避免重复提交。
-- 最近 15 次操作的备份存在当前设备当前笔记库对应的 IndexedDB 中，含覆盖前的原文或附件，不加密。请保护好本机。清除应用数据可能导致备份丢失。备份失败时不会开始写入。恢复会跳过后来又改过的文件。拉取途中发生中断时可恢复已经成功写入的部分，或重新预览补齐。
-- 拉取使用 Obsidian 文件接口，删除走本机笔记库回收站。还原云端会生成一次新的提交。没有对手机或电脑上的原生 Git 暂存区、分支或合并状态执行重置。原生 Git 命令看到的本地分支可能落后。请避免对同一个笔记库交替运行多个同步工具。
+- A pull writes the selected files to the vault. A push creates a new commit on top of the remote branch. Existing Git history is preserved. The plugin does not merge text or reset your local Git checkout.
+- A whole-vault operation can overwrite files with matching paths. Files found only at the destination are kept by default. Deleting them requires opting in, reviewing the paths and confirming again. Renames may appear as a new path and an old path.
+- If a selected file or the remote branch changes after preview, start a fresh preview. After a connection failure, check the remote state before retrying a push.
 
-### 范围与限制
+## Network, storage and limits
 
-- 同步库内普通文件。跳过隐藏目录与点号文件，包括 `.obsidian`、`.git`、回收站、旧插件配置和内嵌仓库。跳过临时锁文件、部分密钥后缀、跨平台不兼容名称和 Git 链接。读取双方的 `.gitignore` 和本机 `.git/info/exclude`。额外排除规则在每台设备分别设置。**普通笔记中写入的密码仍可能被同步**，请在预览中检查敏感目录。
-- 扫描发现明显合并标记时跳过对应的笔记。文本只有 CRLF 与 LF 差异时视作相同。分支名支持常见中英文、数字、点、下划线、短横线及斜线。
-- 使用 isomorphic-git 和 Obsidian 的 requestUrl 直接访问仓库，无后台定时器和统计服务。私人令牌交给 Obsidian 密钥存储，连接设置保存在库对应的本机存储。插件不将令牌写入安装包或笔记。授权后只安装你信任的插件。
-- 每次打开面板第一次操作会读取分支最新一次提交的完整快照，即使只处理一个文件也需要流量和内存。面板未关闭且云端未变时复用快照。单个响应、单个本地文件及本次差异内容总量分别以 64 MiB 为上限。服务端压缩与手机可用内存不同，较小的仓库也可能遇到内存限制。建议用 Wi-Fi。暂不处理 Git LFS 实际对象、子模块、SSH 认证或空仓库初始化。
-- 项目中的 `127.0.0.1` 连接仅供本机隔离测试，不接受令牌。公开项目不含个人连接预设。
+The plugin connects to the configured GitHub or Gitee repository when you request an operation. It uses Obsidian's network API and isomorphic-git. There is no scheduled sync or analytics. Obsidian's secret storage holds your token. Connection settings are local to the vault on each device.
 
-### 开发和验证
+The last 15 operations have local recovery records in IndexedDB. These can contain unencrypted notes and attachments. Clearing app data can erase them. Recovery skips files that changed again. Restoring a remote version creates another commit.
 
-使用 Node.js 24、pnpm 11 和 Git。在仓库根目录运行以下命令。
+Hidden paths such as `.obsidian` and `.git` are excluded. The plugin respects ignore rules and skips common key files and notes with merge markers. Check previews for sensitive content in ordinary notes.
+
+Even a single-file operation may download a snapshot of the branch. Individual responses, local files and the combined changes each have a 64 MiB limit. Large repositories can exceed a phone's available memory. Git LFS objects, submodules, SSH and initializing empty repositories are unsupported.
+
+## Build and test
+
+Use Node.js 24, npm and Git. From a clean checkout run
 
 ```sh
-pnpm install --frozen-lockfile --ignore-scripts
-pnpm build
-pnpm test
+npm ci
+npm run build
+npm test
 ```
 
-产物在 `release/qing-sync/`。测试用 Git 临时仓库位于 `qa/`，不会访问个人仓库。另见 [界面验证步骤与限制](docs/verification.md)。项目采用 [MIT 许可证](LICENSE)。第三方依赖许可见 [NOTICE](release/qing-sync/NOTICE.txt)。
+The build writes `main.js` at the project root and copies the installable files to `release/qing-sync/`. Tests use temporary Git repositories under `qa/`. See the [verification notes](docs/verification.md) for desktop and mobile test coverage.
+
+Released under the [MIT license](LICENSE). Third-party [notices](release/qing-sync/NOTICE.txt) are also included in the JavaScript bundle.

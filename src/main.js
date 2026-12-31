@@ -96,10 +96,7 @@ function connectionForm(plugin,body,footer,success) {
       controls.forEach(c=>c.disabled=false)
       save.textContent='保存并测试连接'
     }
-    if(remote) {
-      new Notice('连接成功 · '+plugin.settings.branch+' · '+remote.head.slice(0,8))
-      await success(remote)
-    }
+    if(remote) await success(remote)
   },'mod-cta')
 }
 class Dashboard extends Modal {
@@ -156,10 +153,11 @@ class Dashboard extends Modal {
       btn(this.body,'查看恢复记录',()=>this.history(),'qs-wide','history')
     } finally {this.p.busy=false}
   }
-  home() {
+  home(justConnected=false) {
     this.action=null
     const s=this.p.settings
-    this.page('轻同步',s.url?display(s):'尚未连接仓库',false)
+    const status=s.url?display(s):'尚未连接仓库'
+    this.page('轻同步',(justConnected?'连接成功 · ':'')+status,false)
     if (oldGit(this.app)) el(this.body,'div','qs-alert','原来的 Git 插件仍在运行。请先关闭它的自动拉取和推送，避免两边同时改文件。')
     if (!s.url || !s.connected) btn(this.body,'连接仓库',()=>this.setup(),'mod-cta qs-wide','link')
     else {
@@ -184,14 +182,14 @@ class Dashboard extends Modal {
     this.cached=null
     this.page('连接设置')
     connectionForm(this.p,this.body,this.footer,async remote=>{
-      if(this.closed)return
+      if(this.closed) {new Notice('连接成功 · '+display(this.p.settings));return}
       this.cached=remote
       if (this.action?.dir) {
         const a=this.action
         this.action=null
         return this.prepare(a.dir,this.current,remote)
       }
-      this.home()
+      this.home(true)
     })
   }
   async remote() {
@@ -363,7 +361,11 @@ class SettingsTab extends PluginSettingTab {
     const box=el(this.containerEl,'div','qs')
     el(box,'h3','','轻同步')
     if(this.p.settings.connected)el(box,'div','qs-ok','已连接 · '+display(this.p.settings))
-    connectionForm(this.p,box,box,()=>{this.p.panel?.close();this.display()})
+    connectionForm(this.p,box,box,remote=>{
+      this.p.panel?.close()
+      this.display()
+      new Notice('连接成功 · '+this.p.settings.branch+' · '+remote.head.slice(0,8))
+    })
     if(this.p.settings.connected)btn(box,'打开同步面板',()=>this.p.show(),'qs-wide','cloud')
   }
 }
