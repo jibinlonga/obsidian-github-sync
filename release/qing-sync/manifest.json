@@ -1,9 +1,9 @@
 {
   "id": "qing-sync",
-  "name": "轻同步",
-  "version": "1.0.1",
+  "name": "Qing Git Sync",
+  "version": "1.0.2",
   "minAppVersion": "1.11.4",
-  "description": "在手机和电脑之间用 Git 传送笔记与附件。选一篇或整个库，确认覆盖前先看清变化。",
+  "description": "Sync individual notes, attachments, or an entire vault with GitHub or Gitee. Preview changes and restore previous versions on desktop and mobile.",
   "author": "Qing Sync",
   "isDesktopOnly": false
 }

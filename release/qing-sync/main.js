@@ -140,3 +140,462 @@ gpgsig`+Da(s)+`
 `)===i.decode(n).replace(/\r\n/g,`
 `)}catch{return!1}}function Cd(e,t){if(!t||!/\.(md|txt|base|canvas|json)$/i.test(e))return!1;let n=Ts(t);return/^<{7} /m.test(n)&&/^={7}\r?$/m.test(n)&&/^>{7} /m.test(n)}var Is=class{constructor(t){this.v=t}list(){return this.v.getFiles().map(t=>t.path)}async exists(t){return this.v.adapter.exists(t)}async rule(t){return await this.exists(t)?this.v.adapter.read(t):""}async read(t){As(t);let n=this.v.getFileByPath(t);return n?(vt(n.path===t&&n.stat.size<=Rd,"\u8BF7\u68C0\u67E5\u6587\u4EF6\u5927\u5C0F\u6216\u5927\u5C0F\u5199\u5DEE\u5F02\u300C"+t+"\u300D\u3002"),new Uint8Array(await this.v.readBinary(n))):(vt(!await this.exists(t),"\u65E0\u6CD5\u5B89\u5168\u8BFB\u53D6\u300C"+t+"\u300D\uFF0C\u53EF\u80FD\u6709\u540C\u540D\u76EE\u5F55\u6216\u6587\u4EF6\u5C1A\u672A\u52A0\u8F7D\u3002"),null)}async write(t,n){As(t);let i=this.v.getFileByPath(t);if(n===null)i&&await this.v.trash(i,!1);else if(i)await this.v.modifyBinary(i,$d(n));else{for(let r of Fn(t))await this.exists(r)||await this.v.createFolder(r);await this.v.createBinary(t,$d(n))}}};async function Er(e,t,n,i=""){let r=new Map,a=new Set,s=new Set,o=new Map,l=async c=>{if(r.has(c))return r.get(c);let f=c+".gitignore",u=ty(),h=await e.rule(f);if(h&&u.add(h),t?.files.has(f)&&u.add(Ts(await t.read(f))),c)await e.exists(c+".git")&&a.add(c);else{let d=await e.rule(".git/info/exclude");d&&u.add(d),i&&u.add(i)}return r.set(c,u),u};for(let c of n){if(!Rs(c))continue;let f=!0;for(let u of["",...Fn(c).map(h=>h+"/")]){let h=await l(u);if(a.has(u)||h.ignores(c.slice(u.length))||t?.blocked.has(u.slice(0,-1))){f=!1;break}}if(!(!f||t?.blocked.has(c))){for(let u of[...Fn(c),c]){let h=Ss(u),d=o.get(h);vt(!d||d===u,"\u53D1\u73B0\u4EC5\u5927\u5C0F\u5199\u6216\u5B57\u7B26\u5F62\u5F0F\u4E0D\u540C\u7684\u8DEF\u5F84\u300C"+u+"\u300D\u3002\u8BF7\u5148\u7EDF\u4E00\u6587\u4EF6\u540D\u3002"),o.set(h,u)}s.add(c)}}return s}function $s(e,t,n,i){return{path:e,before:t,after:n,mode:i,kind:n===null?"delete":t===null?"add":"replace"}}async function iy({remote:e,disk:t,dir:n,path:i="",exclude:r="",progress:a=()=>{}}){vt(n==="pull"||n==="push","\u8BF7\u9009\u62E9\u65B9\u5411\u3002"),i&&As(i);let s=new Set(t.list()),o=new Set([...s,...e.files.keys()]);if(i){let w=new Set([i,...Fn(i)].map(Ss));for(let p of[...o])p!==i&&![...Fn(p),p].some(m=>w.has(Ss(m))&&![...Fn(i),i].includes(m))&&o.delete(p);o.add(i)}let l=await Er(t,e,o,r);i&&(vt(l.has(i),"\u8FD9\u4E2A\u6587\u4EF6\u88AB\u5FFD\u7565\u6216\u4F4D\u4E8E\u72EC\u7ACB\u4ED3\u5E93\u4E2D\u3002\u8BF7\u68C0\u67E5\u6392\u9664\u89C4\u5219\u3002"),vt(n==="pull"?e.files.has(i):s.has(i),n==="pull"?"\u4E91\u7AEF\u8FD8\u6CA1\u6709\u8FD9\u7BC7\u7B14\u8BB0\u3002\u53EF\u6539\u7528\u300C\u63A8\u9001\u300D\u4E0A\u4F20\u3002":"\u672C\u673A\u6CA1\u6709\u8FD9\u7BC7\u7B14\u8BB0\u3002\u53EF\u6539\u7528\u300C\u62C9\u53D6\u300D\u4E0B\u8F7D\u3002"));let c=[],f=0,u=0,h=0,d=i?[i]:[...l].sort((w,p)=>w.localeCompare(p,"zh"));for(let w of d){u++%20===0&&a("\u6B63\u5728\u5BF9\u6BD4 "+u+" / "+d.length+" \u2026");let p=await t.read(w);if(vt(p!==null===s.has(w),"\u6587\u4EF6\u5217\u8868\u53D1\u751F\u53D8\u5316\uFF0C\u8BF7\u91CD\u65B0\u9884\u89C8\u3002"),await xe(p)===(e.files.get(w)?.oid??null)){h++;continue}let m=await e.read(w);if(ny(w,p,m)){h++;continue}f+=(p?.length||0)+(m?.length||0),vt(f<=Rd,"\u672C\u6B21\u53D8\u5316\u8D85\u8FC7 64 MB\uFF0C\u8BF7\u5148\u5206\u6279\u540C\u6B65\u5355\u4E2A\u6587\u4EF6\u3002");let y=n==="pull"?$s(w,p,m):$s(w,m,p,e.files.get(w)?.mode);Cd(w,y.after)&&(y.blocked="\u5185\u5BB9\u4E2D\u6709\u672A\u89E3\u51B3\u7684\u5408\u5E76\u6807\u8BB0\uFF0C\u5DF2\u8DF3\u8FC7"),c.push(y)}return{dir:n,rows:c,path:i,exclude:r,head:e.head,unchanged:h,ignored:i?0:o.size-l.size}}async function ry({record:e,remote:t,disk:n,exclude:i=""}){let r=e.dir,a=[];vt(r==="pull"||r==="push","\u5907\u4EFD\u7C7B\u578B\u4E0D\u6B63\u786E\u3002");let s=new Set(e.items.map(c=>c.path)),o=await Er(n,t,s,i),l=0;for(let c of e.items){vt(o.has(c.path),"\u6062\u590D\u8303\u56F4\u5305\u542B\u5F53\u524D\u5DF2\u6392\u9664\u7684\u8DEF\u5F84\uFF0C\u8BF7\u5148\u67E5\u770B\u6392\u9664\u89C4\u5219\u3002");let f=await(r==="pull"?n:t).read(c.path),u=await xe(f);if(u===await xe(c.before)){l++;continue}let h=$s(c.path,f,c.before,c.mode);u!==c.expected&&(h.blocked="\u6B64\u540E\u53C8\u6709\u4FEE\u6539\uFF0C\u5DF2\u4FDD\u62A4"),a.push(h)}return{dir:r,rows:a,exclude:i,undo:!0,head:t?.head,ignored:0,unchanged:l}}var Td="\u9884\u89C8\u540E\u672C\u673A\u6587\u4EF6\u6709\u53D8\u5316\uFF0C\u5DF2\u6682\u505C\u3002\u8BF7\u91CD\u65B0\u9884\u89C8\u3002";async function ay({preview:e,selected:t,disk:n,remote:i,backups:r,repo:a,progress:s=()=>{}}){let{dir:o,undo:l}=e,c=o==="pull",f=e.rows.filter(p=>t.has(p.path)&&!p.blocked);vt(f.length>0,"\u8BF7\u9009\u62E9\u9700\u8981\u540C\u6B65\u7684\u6587\u4EF6\u3002"),c&&l&&(i=null),i&&vt(e.head===i.head,"\u4E91\u7AEF\u5DF2\u53D8\u5316\uFF0C\u8BF7\u91CD\u65B0\u9884\u89C8\u3002");let u=await Er(n,i,f.map(p=>p.path),e.exclude),h=[];for(let p of f)vt(u.has(p.path),"\u6392\u9664\u89C4\u5219\u53D1\u751F\u53D8\u5316\uFF0C\u8BF7\u91CD\u65B0\u9884\u89C8\u3002"),(c||!l)&&vt(await xe(await n.read(p.path))===await xe(c?p.before:p.after),Td),h.push({path:p.path,before:p.before,mode:p.mode,expected:await xe(p.after)});i&&await i.verify(),s("\u6B63\u5728\u4FDD\u5B58\u8986\u76D6\u524D\u7684\u7248\u672C\u2026");let d=await r.add({dir:o,repo:a,items:h,undo:!!l,time:Date.now(),head:e.head}),w;if(!c)s("\u6B63\u5728\u63A8\u9001\u5E76\u6838\u5BF9\u4E91\u7AEF\u2026"),w=await i.publish(f,"\u8F7B\u540C\u6B65 \xB7 "+(l?"\u6062\u590D":"\u66F4\u65B0")+" "+f.length+" \u4E2A\u6587\u4EF6");else{let p=0;try{for(let m of f)s("\u6B63\u5728\u5199\u5165\u672C\u673A "+(p+1)+" / "+f.length+" \u2026"),vt(await xe(await n.read(m.path))===await xe(m.before),Td),await n.write(m.path,m.after),vt(await xe(await n.read(m.path))===h[p].expected,"\u5199\u5165\u6821\u9A8C\u5931\u8D25\u3002"),p++}catch(m){throw new Id((m instanceof Id?m.message:"\u672C\u673A\u5199\u5165\u4E2D\u65AD\u3002")+" \u5DF2\u6838\u5BF9 "+p+" \u4E2A\u6587\u4EF6\u3002\u53EF\u91CD\u65B0\u9884\u89C8\uFF0C\u6216\u4ECE\u300C\u6062\u590D\u300D\u64A4\u56DE\u5DF2\u5199\u5165\u7684\u90E8\u5206\u3002")}}try{await r.finish(d)}catch{}return{count:f.length,oid:w}}Od.exports={VaultDisk:Is,allowed:Rs,plan:iy,apply:ay,undoPlan:ry,scope:Er,text:Ts,conflict:Cd}});var Pd=V((M_,Dd)=>{F();var Cs=class{constructor(t){this.name="qing-sync-"+t}async open(){return this.db||(this.db=await new Promise((t,n)=>{let i=indexedDB.open(this.name,1);i.onupgradeneeded=()=>{i.result.createObjectStore("data",{autoIncrement:!0}),i.result.createObjectStore("index")},i.onsuccess=()=>t(i.result),i.onerror=()=>n(i.error)})),this.db}async run(t,n=!1){let i=await this.open();return new Promise((r,a)=>{let s=i.transaction(["data","index"],n?"readwrite":"readonly"),o=t(s.objectStore("data"),s.objectStore("index"));s.oncomplete=()=>r(o?.result),s.onabort=()=>a(s.error||new Error("Storage unavailable")),s.onerror=()=>a(s.error)})}async add(t){return this.run((n,i)=>{let r=n.add(t);return r.onsuccess=()=>{let{dir:a,repo:s,undo:o,time:l,items:c}=t;i.put({id:r.result,dir:a,repo:s,undo:o,time:l,count:c.length,first:c[0].path},r.result);let f=i.getAllKeys();f.onsuccess=()=>{for(let u of f.result.slice(0,-15))n.delete(u),i.delete(u)}},r},!0)}async finish(t){return this.run((n,i)=>{let r=i.get(t);r.onsuccess=()=>{r.result&&i.put({...r.result,done:!0},t)}},!0)}async list(){return(await this.run((t,n)=>n.getAll())).reverse()}async get(t){return this.run(n=>n.get(t))}close(){this.db?.close(),this.db=null}};Dd.exports={History:Cs}});var Md=V((j_,Ld)=>{F();var{config:sy,check:Nn}=_r(),Os=()=>Array.from(crypto.getRandomValues(new Uint8Array(12)),e=>e.toString(16).padStart(2,"0")).join(""),oy="qing-sync-settings-v1",Fd=e=>/^https:\/\/gitee\.com\//i.test(e);function cy(e,t){let n=e||{},i=n.manual===!0||n.connected===!0||!!n.user,r={manual:!0,id:n.id||Os(),secret:n.secret||"qing-sync-"+Os(),url:i&&n.url||"",branch:i&&n.branch||"main",user:i&&n.user||"",exclude:n.exclude||"",last:i&&n.last||"",connected:!1};return r.url&&n.connected&&(!Fd(r.url)||r.user&&t?.getSecret(r.secret))&&(r.connected=!0),r}function Nd(e,t){Fd(e.url)&&(Nn(e.user,"\u8BF7\u586B\u5199 Gitee \u767B\u5F55\u7528\u6237\u540D\u3002"),Nn(t,"\u8BF7\u586B\u5199 Gitee \u79C1\u4EBA\u4EE4\u724C\u3002")),Nn(!t||e.user&&e.url.startsWith("https://"),"\u8BF7\u586B\u5199\u767B\u5F55\u7528\u6237\u540D\u5E76\u4F7F\u7528 HTTPS \u4ED3\u5E93\u3002")}async function fy(e,t,n){let i=e.settings;Nn(t.url.trim(),"\u8BF7\u586B\u5199\u7B14\u8BB0\u4ED3\u5E93\u7684 HTTPS \u5730\u5740\u3002");let r=sy(t),a=r.url===i.url&&r.user===i.user,s=t.token.trim(),o=s||(a?e.token():"");Nd(r,o);let l={...i,...r,manual:!0,connected:!0,exclude:t.exclude.trim(),last:r.url===i.url&&r.branch===i.branch?i.last:""};a||(l.secret="qing-sync-"+Os());let c=await n(r,o);return Nn(e.settings===i,"\u8BBE\u7F6E\u5DF2\u6539\u53D8\uFF0C\u8BF7\u91CD\u65B0\u6253\u5F00\u8FDE\u63A5\u8BBE\u7F6E\u3002"),s&&(Nn(e.app.secretStorage,"\u5F53\u524D Obsidian \u65E0\u6CD5\u4FDD\u5B58\u79C1\u4EBA\u4EE4\u724C\uFF0C\u8BF7\u5148\u66F4\u65B0\u5E94\u7528\u3002"),e.app.secretStorage.setSecret(l.secret,s)),e.save(l),c}Ld.exports={key:oy,loadSettings:cy,testAndSave:fy,credentials:Nd}});F();var{Plugin:ly,Modal:uy,Notice:kr,TFile:dy,MarkdownView:hy,PluginSettingTab:wy,setIcon:py,requestUrl:Gd}=require("obsidian"),{connect:Wd,friendly:Zd,check:Ud}=_r(),{VaultDisk:my,plan:gy,apply:yy,undoPlan:_y,scope:by,text:xy,allowed:vy}=Bd(),{History:Ey}=Pd(),{key:jd,loadSettings:ky,testAndSave:Sy,credentials:Ay}=Md(),zd=e=>e.url+" \xB7 "+e.branch,Oi=e=>e.url.replace(/^https?:\/\//,"").replace(/\.git$/,"")+" \xB7 "+e.branch,Bi=e=>e==="pull"?"\u62C9\u53D6":"\u63A8\u9001",Hd=e=>e<1024?e+" B":e<1048576?(e/1024).toFixed(1)+" KB":(e/1048576).toFixed(1)+" MB",qd=e=>new Date(e).toLocaleString("zh-CN",{hour12:!1});function N(e,t,n="",i=""){let r=e.ownerDocument.createElement(t);return n&&(r.className=n),i&&(r.textContent=i),e.appendChild(r),r}function lt(e,t,n,i="",r=""){let a=N(e,"button","qs-btn "+i);return a.type="button",r&&py(N(a,"span","qs-icon"),r),N(a,"span","",t),a.onclick=n,a}function Iy(e,t,n,i=!1){let r=N(e,"label","qs-tick"),a=N(r,"input");return a.type="checkbox",a.checked=i,a.onchange=()=>n(a.checked),N(r,"span","",t),a}function Ln(e,t,n,i,r="text"){let a=N(e,"label","qs-field");N(a,"span","",t);let s=N(a,r==="textarea"?"textarea":"input");return r!=="textarea"&&(s.type=r),s.value=n||"",s.placeholder=i,s.autocomplete="off",s.spellcheck=!1,s.setAttribute("autocapitalize","none"),s}function $y(e){return e.plugins?.enabledPlugins?.has("obsidian-git")}function Xd(e,t,n,i){let r=e.settings;N(t,"div","qs-sub","\u6BCF\u53F0\u8BBE\u5907\u5355\u72EC\u586B\u5199\u3002\u7535\u8111\u548C\u624B\u673A\u8BF7\u4F7F\u7528\u540C\u4E00\u4E2A\u7B14\u8BB0\u4ED3\u5E93\u548C\u5206\u652F\u3002");let a=Ln(t,"\u4ED3\u5E93\u5730\u5740",r.url,"\u7C98\u8D34\u7B14\u8BB0\u4ED3\u5E93\u7684 HTTPS \u5730\u5740","url"),s=Ln(t,"\u5206\u652F",r.branch,"main"),o=Ln(t,"\u767B\u5F55\u7528\u6237\u540D",r.user,"Gitee \u6216 GitHub \u7528\u6237\u540D"),l=Ln(t,"\u79C1\u4EBA\u4EE4\u724C","",e.token()?"\u5DF2\u4FDD\u5B58\uFF0C\u7559\u7A7A\u6CBF\u7528":"\u7C98\u8D34\u6709\u4ED3\u5E93\u8BFB\u5199\u6743\u9650\u7684\u4EE4\u724C","password"),c=lt(t,"\u6E05\u9664\u6B64\u8BBE\u5907\u7684\u4EE4\u724C",()=>{e.busy||(e.app.secretStorage.setSecret(r.secret,""),e.save({...e.settings,connected:!1}),l.value="",c.remove(),f(),d.className="qs-sub",d.textContent="\u5DF2\u6E05\u9664\u672C\u673A\u4EE4\u724C\u3002\u8BF7\u91CD\u65B0\u586B\u5199\u5E76\u6D4B\u8BD5\u8FDE\u63A5\u3002")},"qs-wide"),f=()=>{let p=a.value.trim().replace(/\/+$/,"").replace(/\.git$/,"")===r.url.replace(/\.git$/,"")&&o.value.trim()===r.user,m=!!e.token();c.hidden=!m,c.style.display=m?"":"none",l.placeholder=m&&p?"\u5DF2\u4FDD\u5B58\uFF0C\u7559\u7A7A\u6CBF\u7528":m?"\u4ED3\u5E93\u6216\u8D26\u53F7\u5DF2\u53D8\u66F4\uFF0C\u8BF7\u586B\u5199\u65B0\u4EE4\u724C":"\u7C98\u8D34\u6709\u4ED3\u5E93\u8BFB\u5199\u6743\u9650\u7684\u4EE4\u724C"};a.oninput=o.oninput=f,f(),N(t,"div","qs-sub","Gitee \u9700\u8981\u7528\u6237\u540D\u548C\u79C1\u4EBA\u4EE4\u724C\u3002\u4EE4\u724C\u4EC5\u5B58\u5165\u6B64\u8BBE\u5907\u7684 Obsidian \u5BC6\u94A5\u5B58\u50A8\uFF0C\u5207\u6362\u4ED3\u5E93\u6216\u8D26\u53F7\u9700\u91CD\u65B0\u586B\u5199\u3002");let u=N(t,"details","qs-more");N(u,"summary","","\u540C\u6B65\u8303\u56F4\u4E0E\u6392\u9664\u89C4\u5219"),N(u,"div","qs-sub","\u81EA\u52A8\u8DF3\u8FC7\u9690\u85CF\u76EE\u5F55\u3001\u914D\u7F6E\u3001\u63D2\u4EF6\u3001\u5D4C\u5957\u4ED3\u5E93\u3001\u4E34\u65F6\u6587\u4EF6\u548C\u5FFD\u7565\u9879\u3002\u6BCF\u884C\u4E00\u6761\u6392\u9664\u89C4\u5219\uFF0C\u53EF\u5199 \u79C1\u4EBA\u76EE\u5F55/ \u6216 *.zip\u3002");let h=Ln(u,"\u989D\u5916\u6392\u9664",r.exclude,"\u4F8B\u5982 \u4EC5\u5728\u672C\u673A/","textarea"),d=N(t,"div","qs-sub");d.setAttribute("role","status");let w=lt(n,"\u4FDD\u5B58\u5E76\u6D4B\u8BD5\u8FDE\u63A5",async()=>{if(e.busy)return;e.busy=!0;let p=[a,s,o,l,c,h,w];p.forEach(y=>y.disabled=!0);let m;try{d.className="qs-sub",d.textContent="\u6B63\u5728\u68C0\u67E5\u8FDE\u63A5\u2026",w.textContent="\u6B63\u5728\u8FDE\u63A5\u2026",m=await Sy(e,{url:a.value,branch:s.value,user:o.value,token:l.value,exclude:h.value},(y,x)=>Wd(y,x,Gd,k=>{d.textContent=k})),l.value=""}catch(y){d.className="qs-alert",d.textContent=Zd(y),d.scrollIntoView({block:"nearest"})}finally{e.busy=!1,p.forEach(y=>y.disabled=!1),w.textContent="\u4FDD\u5B58\u5E76\u6D4B\u8BD5\u8FDE\u63A5"}m&&(new kr("\u8FDE\u63A5\u6210\u529F \xB7 "+e.settings.branch+" \xB7 "+m.head.slice(0,8)),await i(m))},"mod-cta")}var Bs=class extends uy{constructor(t,n){super(t.app),this.p=t,this.action=n,this.current=n?.path||this.app.workspace.getActiveFile()?.path||"",this.disk=new my(this.app.vault),this.progress=i=>{this.status&&(this.status.textContent=i)},this.closed=!1}onOpen(){if(this.modalEl.classList.add("qs-window"),this.contentEl.classList.add("qs"),this.p.panel=this,this.action?.setup||!this.p.settings.url||!this.p.settings.connected)return this.setup();if(this.action?.dir)return this.prepare(this.action.dir,this.current);this.home()}onClose(){this.closed=!0,this.cached=null,this.p.panel===this&&(this.p.panel=null),this.contentEl.replaceChildren()}page(t,n="",i=!0){let r=this.contentEl;r.replaceChildren(),this.titleEl.textContent=t,this.body=N(r,"div","qs-body"),this.status=null,n&&N(this.body,"div","qs-sub",n),this.footer=N(r,"div","qs-footer"),i&&lt(this.footer,"\u8FD4\u56DE",()=>this.home(),"qs-back","arrow-left"),r.scrollTop=0}async run(t,n,i){if(this.p.busy||this.closed)return;this.p.busy=!0,this.page(t,"",!1);let r=N(this.body,"div","qs-busy");N(r,"div","qs-ring"),this.status=N(r,"div","",t),this.status.setAttribute("aria-live","polite"),N(r,"small","qs-sub","\u8BF7\u4FDD\u6301 Obsidian \u5728\u524D\u53F0\uFF0C\u5B8C\u6210\u524D\u5148\u522B\u7F16\u8F91\u3002");try{await n()}catch(a){let s=Zd(a);if(this.closed){new kr("\u8F7B\u540C\u6B65 \xB7 "+s,9e3);return}this.page("\u64CD\u4F5C\u5DF2\u6682\u505C"),N(this.body,"div","qs-alert",s),i&&lt(this.body,"\u91CD\u65B0\u9884\u89C8",i,"qs-wide","refresh-cw"),lt(this.body,"\u68C0\u67E5\u8FDE\u63A5\u8BBE\u7F6E",()=>this.setup(),"qs-wide","settings"),lt(this.body,"\u67E5\u770B\u6062\u590D\u8BB0\u5F55",()=>this.history(),"qs-wide","history")}finally{this.p.busy=!1}}home(){this.action=null;let t=this.p.settings;if(this.page("\u8F7B\u540C\u6B65",t.url?Oi(t):"\u5C1A\u672A\u8FDE\u63A5\u4ED3\u5E93",!1),$y(this.app)&&N(this.body,"div","qs-alert","\u539F\u6765\u7684 Git \u63D2\u4EF6\u4ECD\u5728\u8FD0\u884C\u3002\u8BF7\u5148\u5173\u95ED\u5B83\u7684\u81EA\u52A8\u62C9\u53D6\u548C\u63A8\u9001\uFF0C\u907F\u514D\u4E24\u8FB9\u540C\u65F6\u6539\u6587\u4EF6\u3002"),!t.url||!t.connected)lt(this.body,"\u8FDE\u63A5\u4ED3\u5E93",()=>this.setup(),"mod-cta qs-wide","link");else{let n=(i,r)=>{let a=N(this.body,"section","qs-card");N(a,"div","qs-heading",i),N(a,"div","qs-path",r||"\u7B14\u8BB0\u548C\u9644\u4EF6 \xB7 \u9ED8\u8BA4\u4FDD\u7559\u53E6\u4E00\u7AEF\u72EC\u6709\u7684\u6587\u4EF6");let s=N(a,"div","qs-pair");lt(s,"\u62C9\u53D6\u5230\u672C\u673A",()=>this.prepare("pull",r),"qs-down","cloud-download"),lt(s,"\u63A8\u9001\u5230\u4E91\u7AEF",()=>this.prepare("push",r),"qs-up","cloud-upload")};this.current&&vy(this.current)&&n("\u5F53\u524D\u6587\u4EF6",this.current),lt(this.body,"\u67E5\u627E\u5355\u4E2A\u6587\u4EF6\uFF08\u542B\u4E91\u7AEF\u72EC\u6709\uFF09",()=>this.pick(),"qs-wide","search"),n("\u6574\u4E2A\u7B14\u8BB0\u5E93",""),N(this.body,"div","qs-sub","\u70B9\u9009\u540E\u5148\u9884\u89C8\u3002\u786E\u8BA4\u524D\u4E0D\u4F1A\u8986\u76D6\u4EFB\u4F55\u6587\u4EF6\u3002")}t.last&&N(this.body,"div","qs-last",t.last),lt(this.footer,"\u6062\u590D",()=>this.history(),"","history"),lt(this.footer,"\u8FDE\u63A5\u8BBE\u7F6E",()=>this.setup(),"","settings")}setup(){this.cached=null,this.page("\u8FDE\u63A5\u8BBE\u7F6E"),Xd(this.p,this.body,this.footer,async t=>{if(!this.closed){if(this.cached=t,this.action?.dir){let n=this.action;return this.action=null,this.prepare(n.dir,this.current,t)}this.home()}})}async remote(){if(Ud(this.p.settings.connected,"\u8BF7\u5148\u5728\u8FDE\u63A5\u8BBE\u7F6E\u4E2D\u586B\u5199\u4FE1\u606F\u5E76\u6D4B\u8BD5\u8FDE\u63A5\u3002"),Ay(this.p.settings,this.p.token()),this.cached&&await this.cached.isCurrent())return this.cached;this.cached=null;let t=await Wd(this.p.settings,this.p.token(),Gd,this.progress);return this.closed||(this.cached=t),t}async flush(t){for(let n of this.app.workspace.getLeavesOfType("markdown")){let i=n.view;i instanceof hy&&(!t||i.file?.path===t)&&await i.save()}}pick(){return this.run("\u6B63\u5728\u67E5\u627E\u5355\u4E2A\u6587\u4EF6",async()=>{let t=await this.remote();if(this.closed)return;let n=new Set(this.disk.list()),i=[...await by(this.disk,t,new Set([...n,...t.files.keys()]),this.p.settings.exclude)].sort((o,l)=>o.localeCompare(l,"zh"));this.page("\u9009\u62E9\u5355\u4E2A\u6587\u4EF6","\u4E5F\u53EF\u4EE5\u62C9\u53D6\u672C\u673A\u8FD8\u6CA1\u6709\u7684\u7B14\u8BB0\u3002");let r=Ln(this.body,"\u641C\u7D22\u6587\u4EF6\u540D\u6216\u76EE\u5F55","","\u8F93\u5165\u5173\u952E\u8BCD","search"),a=N(this.body,"div","qs-results"),s=()=>{a.replaceChildren();let o=r.value.toLowerCase().trim(),l=i.filter(c=>c.toLowerCase().includes(o));N(a,"div","qs-sub",l.length>50?"\u5148\u663E\u793A\u524D 50 \u4E2A\uFF0C\u8BF7\u8F93\u5165\u5173\u952E\u8BCD\u7F29\u5C0F\u8303\u56F4":"\u627E\u5230 "+l.length+" \u4E2A\u6587\u4EF6");for(let c of l.slice(0,50)){let f=N(a,"div","qs-result");N(f,"div","qs-path",c);let u=N(f,"div","qs-pair");t.files.has(c)&&lt(u,"\u62C9\u53D6",()=>this.prepare("pull",c,t),"qs-down","download"),n.has(c)&&lt(u,"\u63A8\u9001",()=>this.prepare("push",c,t),"qs-up","upload")}};r.oninput=s,s()},()=>this.pick())}prepare(t,n="",i=null){return this.run("\u6B63\u5728\u51C6\u5907"+Bi(t),async()=>{await this.flush(n);let r=i||await this.remote(),a=await gy({remote:r,disk:this.disk,dir:t,path:n,exclude:this.p.settings.exclude,progress:this.progress});this.closed||this.preview(a,r)},()=>this.prepare(t,n))}preview(t,n){let{rows:i,dir:r,undo:a,path:s}=t,o=r==="pull",l=o?"\u672C\u673A":"\u4E91\u7AEF",c=a?"\u6062\u590D"+l:Bi(r),f=a?"\u6062\u590D\u5230\u64CD\u4F5C\u524D":o?"\u4EE5\u4E91\u7AEF\u4E3A\u51C6\uFF0C\u5199\u5165\u672C\u673A":"\u4EE5\u672C\u673A\u4E3A\u51C6\uFF0C\u5199\u5165\u4E91\u7AEF";if(this.page(f,(s?"\u5355\u4E2A\u6587\u4EF6":"")+(s?" \xB7 ":"")+Oi(this.p.settings)),!i.length){N(this.body,"div","qs-ok",a?"\u5DF2\u7ECF\u662F\u64CD\u4F5C\u524D\u7684\u7248\u672C\u3002":"\u5185\u5BB9\u5DF2\u4E00\u81F4\uFF0C\u65E0\u9700"+c+"\u3002"),s&&N(this.body,"div","qs-path",s),t.ignored&&N(this.body,"div","qs-sub",t.ignored+" \u9879\u5DF2\u6309\u89C4\u5219\u6392\u9664\u3002");return}let u=new Set(i.filter(b=>!b.blocked&&(a||b.kind!=="delete")).map(b=>b.path)),h=N(this.body,"div","qs-summary"),d=i.filter(b=>b.kind==="delete").length,w=i.filter(b=>b.kind!=="delete"&&!b.blocked);if(d&&!a){let b=N(this.body,"div","qs-danger");Iy(b,"\u540C\u65F6\u5220\u9664\u4EC5\u5728"+l+"\u7684 "+d+" \u4E2A\u6587\u4EF6",E=>{for(let I of i)I.kind==="delete"&&!I.blocked&&(E?u.add(I.path):u.delete(I.path));k(),x()})}w.length>1&&lt(this.body,"\u5168\u9009 / \u53D6\u6D88\u9009\u62E9\u975E\u5220\u9664\u9879",()=>{let b=w.every(E=>u.has(E.path));w.forEach(E=>b?u.delete(E.path):u.add(E.path)),k(),x()},"qs-wide");let p=N(this.body,"div","qs-sub"),m=N(this.body,"div","qs-files"),y=lt(this.footer,"",()=>this.confirm(t,n,u),"mod-cta"),x=()=>{let b=i.filter(I=>u.has(I.path)),E=I=>b.filter(g=>g.kind===I).length;h.textContent="\u65B0\u589E "+E("add")+"\u3000\u8986\u76D6 "+E("replace")+"\u3000\u5220\u9664 "+E("delete"),p.textContent="\u8986\u76D6\u524D\u81EA\u52A8\u5907\u4EFD\u3002"+(t.ignored?"\u5DF2\u6392\u9664 "+t.ignored+" \u9879\u3002":"")+(d?"\u672A\u52FE\u9009\u7684\u6587\u4EF6\u4F1A\u4FDD\u7559\u3002":""),y.textContent="\u786E\u8BA4"+c+" "+u.size+" \u9879",y.disabled=!u.size,y.classList.toggle("mod-warning",!!E("delete"))},k=()=>{m.replaceChildren();for(let b of i){let E=N(m,"div","qs-item"),I=N(E,"label","qs-row"),g=N(I,"input");if(g.type="checkbox",g.checked=u.has(b.path),g.disabled=!!b.blocked,g.onchange=()=>{g.checked?u.add(b.path):u.delete(b.path),x()},N(I,"span","qs-kind qs-"+b.kind,b.blocked?"\u8DF3\u8FC7":{add:"\u65B0\u589E",replace:"\u8986\u76D6",delete:"\u5220\u9664"}[b.kind]),N(I,"span","qs-path",b.path),b.blocked)N(E,"div","qs-alert",b.blocked);else if(b.kind==="replace"&&/\.(md|txt|json|canvas|base|csv)$/i.test(b.path)){let v=N(E,"details","qs-compare");N(v,"summary","","\u5BF9\u7167\u5185\u5BB9\u3000"+Hd(b.before.length)+" \u2192 "+Hd(b.after.length)),v.ontoggle=()=>{if(!(!v.open||v.children.length>1))for(let[_,T]of[["\u5F53\u524D"+l,b.before],["\u5199\u5165\u540E",b.after]])N(v,"b","",_),N(v,"pre","",xy(T.slice(0,4096))+(T.length>4096?`
 \u2026\u4EC5\u663E\u793A\u5F00\u5934`:""))}}}};k(),x()}confirm(t,n,i){let r=new Set(i),a=t.rows.filter(c=>r.has(c.path)&&c.kind==="delete").length,s=this.p.settings,o=t.dir,l=()=>this.run("\u6B63\u5728\u4FDD\u5B58",async()=>{await this.flush(t.path),o==="push"&&(this.cached=null);let c=await yy({preview:t,selected:r,remote:n,disk:this.disk,backups:this.p.backups,repo:zd(s),progress:this.progress}),f=(t.undo?"\u6062\u590D":Bi(o))+"\u5B8C\u6210 \xB7 "+c.count+" \u4E2A\u6587\u4EF6";if(this.p.save({...s,last:qd(Date.now())+"\u3000"+f}),this.closed){new kr(f);return}this.page(f),N(this.body,"div","qs-ok",o==="push"?"\u4E91\u7AEF\u5DF2\u6838\u5BF9 \xB7 "+c.oid.slice(0,8):"\u5DF2\u9010\u4E2A\u6838\u5BF9\u672C\u673A\u6587\u4EF6\u3002"),N(this.body,"div","qs-path",t.path||Oi(s)),N(this.body,"div","qs-sub","\u5DF2\u4FDD\u5B58\u64CD\u4F5C\u524D\u7684\u7248\u672C\uFF0C\u53EF\u5728\u8FD9\u53F0\u8BBE\u5907\u4E0A\u6062\u590D\u3002"),lt(this.footer,"\u67E5\u770B\u6062\u590D\u8BB0\u5F55",()=>this.history(),"","history")},t.undo?()=>this.history():()=>this.prepare(o,t.path));if(!a)return l();this.page("\u786E\u8BA4\u5220\u9664",Oi(s)),N(this.body,"div","qs-alert","\u5C06\u4ECE"+(o==="push"?"\u4E91\u7AEF":"\u672C\u673A")+"\u5220\u9664\u4EE5\u4E0B "+a+" \u4E2A\u6587\u4EF6\u3002\u5176\u4F59\u52FE\u9009\u7684\u53D8\u66F4\u4E5F\u4F1A\u4E00\u8D77\u6267\u884C\u3002");for(let c of t.rows)r.has(c.path)&&c.kind==="delete"&&N(this.body,"div","qs-path",c.path);lt(this.footer,"\u5220\u9664\u5E76\u6267\u884C",l,"mod-warning")}history(){return this.run("\u6B63\u5728\u8BFB\u53D6\u5907\u4EFD",async()=>{let t=await this.p.backups.list();this.page("\u6062\u590D","\u4FDD\u7559\u8FD9\u53F0\u8BBE\u5907\u6700\u8FD1 15 \u6B21\u64CD\u4F5C\u524D\u7684\u7248\u672C\u3002\u6062\u590D\u524D\u53EF\u4EE5\u9884\u89C8\uFF0C\u540E\u6765\u53C8\u6539\u8FC7\u7684\u6587\u4EF6\u4F1A\u8DF3\u8FC7\u3002"),t.length||N(this.body,"div","qs-ok","\u8FD8\u6CA1\u6709\u5907\u4EFD\u3002");for(let n of t){let i=N(this.body,"div","qs-card");N(i,"div","qs-heading",(n.done?"":"\u5F85\u6838\u5B9E \xB7 ")+(n.undo?"\u6062\u590D":Bi(n.dir))+" \xB7 "+n.count+" \u9879"),N(i,"div","qs-sub",qd(n.time)),N(i,"div","qs-path",n.first+(n.count>1?" \u7B49":"")),n.dir==="push"&&n.repo!==zd(this.p.settings)?N(i,"div","qs-sub","\u5207\u56DE\u539F\u4ED3\u5E93\u6216\u5206\u652F\u540E\u53EF\u6062\u590D\u4E91\u7AEF\u3002"):lt(i,n.dir==="push"?"\u9884\u89C8\u6062\u590D\u4E91\u7AEF":"\u9884\u89C8\u6062\u590D\u672C\u673A",()=>this.restore(n),"qs-wide","undo-2")}})}restore(t){return this.run("\u6B63\u5728\u68C0\u67E5\u6062\u590D\u8303\u56F4",async()=>{let n=await this.p.backups.get(t.id);Ud(n,"\u5907\u4EFD\u5DF2\u4E0D\u5B58\u5728\u3002"),await this.flush();let i=n.dir==="push"?await this.remote():null,r=await _y({record:n,remote:i,disk:this.disk,exclude:this.p.settings.exclude});this.closed||this.preview(r,i)})}},Ds=class extends wy{constructor(t){super(t.app,t),this.p=t}display(){this.containerEl.replaceChildren();let t=N(this.containerEl,"div","qs");N(t,"h3","","\u8F7B\u540C\u6B65"),this.p.settings.connected&&N(t,"div","qs-ok","\u5DF2\u8FDE\u63A5 \xB7 "+Oi(this.p.settings)),Xd(this.p,t,t,()=>{this.p.panel?.close(),this.display()}),this.p.settings.connected&&lt(t,"\u6253\u5F00\u540C\u6B65\u9762\u677F",()=>this.p.show(),"qs-wide","cloud")}};module.exports=class extends ly{async onload(){let t=this.app.loadLocalStorage(jd);this.settings=ky(t,this.app.secretStorage),this.save(this.settings),this.backups=new Ey(this.settings.id),this.addRibbonIcon("cloud","\u8F7B\u540C\u6B65",()=>this.show()),this.addCommand({id:"open",name:"\u6253\u5F00\u540C\u6B65\u9762\u677F",callback:()=>this.show()});for(let n of["pull","push"])this.addCommand({id:n+"-file",name:Bi(n)+"\u5F53\u524D\u6587\u4EF6",checkCallback:i=>{let r=this.app.workspace.getActiveFile()?.path;return r?(i||this.show({dir:n,path:r}),!0):!1}});this.registerEvent(this.app.workspace.on("file-menu",(n,i)=>{i instanceof dy&&n.addItem(r=>r.setSection("pane").setTitle("\u8F7B\u540C\u6B65 \xB7 \u62C9\u53D6\u6216\u63A8\u9001\u6B64\u6587\u4EF6").setIcon("cloud").onClick(()=>this.show({path:i.path})))})),this.addSettingTab(new Ds(this))}save(t){this.app.saveLocalStorage(jd,t),this.settings=t}token(){return this.app.secretStorage?.getSecret(this.settings.secret)||""}show(t){if(this.busy){new kr("\u8F7B\u540C\u6B65\u6B63\u5728\u6267\u884C\uFF0C\u8BF7\u7A0D\u5019\u3002");return}this.panel?.close(),new Bs(this,t).open()}onunload(){this.panel?.close(),this.backups?.close()}};
+/*!
+MIT License
+
+Copyright (c) 2026 jibinlonga
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+base64-js 1.5.1
+The MIT License (MIT)
+
+Copyright (c) 2014 Jameson Little
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+
+ieee754 1.2.1
+Copyright 2008 Fair Oaks Labs, Inc.
+
+Redistribution and use in source and binary forms, with or without modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following disclaimer in the documentation and/or other materials provided with the distribution.
+
+3. Neither the name of the copyright holder nor the names of its contributors may be used to endorse or promote products derived from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+
+buffer 6.0.3
+The MIT License (MIT)
+
+Copyright (c) Feross Aboukhadijeh, and other contributors.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+
+async-lock 1.6.0
+The MIT License (MIT)
+
+Copyright (c) 2016 Rogier Schouten <github@workingcode.ninja>
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+
+crc-32 1.2.2
+                                 Apache License
+                           Version 2.0, January 2004
+                        http://www.apache.org/licenses/
+
+   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
+
+   1. Definitions.
+
+      "License" shall mean the terms and conditions for use, reproduction,
+      and distribution as defined by Sections 1 through 9 of this document.
+
+      "Licensor" shall mean the copyright owner or entity authorized by
+      the copyright owner that is granting the License.
+
+      "Legal Entity" shall mean the union of the acting entity and all
+      other entities that control, are controlled by, or are under common
+      control with that entity. For the purposes of this definition,
+      "control" means (i) the power, direct or indirect, to cause the
+      direction or management of such entity, whether by contract or
+      otherwise, or (ii) ownership of fifty percent (50%) or more of the
+      outstanding shares, or (iii) beneficial ownership of such entity.
+
+      "You" (or "Your") shall mean an individual or Legal Entity
+      exercising permissions granted by this License.
+
+      "Source" form shall mean the preferred form for making modifications,
+      including but not limited to software source code, documentation
+      source, and configuration files.
+
+      "Object" form shall mean any form resulting from mechanical
+      transformation or translation of a Source form, including but
+      not limited to compiled object code, generated documentation,
+      and conversions to other media types.
+
+      "Work" shall mean the work of authorship, whether in Source or
+      Object form, made available under the License, as indicated by a
+      copyright notice that is included in or attached to the work
+      (an example is provided in the Appendix below).
+
+      "Derivative Works" shall mean any work, whether in Source or Object
+      form, that is based on (or derived from) the Work and for which the
+      editorial revisions, annotations, elaborations, or other modifications
+      represent, as a whole, an original work of authorship. For the purposes
+      of this License, Derivative Works shall not include works that remain
+      separable from, or merely link (or bind by name) to the interfaces of,
+      the Work and Derivative Works thereof.
+
+      "Contribution" shall mean any work of authorship, including
+      the original version of the Work and any modifications or additions
+      to that Work or Derivative Works thereof, that is intentionally
+      submitted to Licensor for inclusion in the Work by the copyright owner
+      or by an individual or Legal Entity authorized to submit on behalf of
+      the copyright owner. For the purposes of this definition, "submitted"
+      means any form of electronic, verbal, or written communication sent
+      to the Licensor or its representatives, including but not limited to
+      communication on electronic mailing lists, source code control systems,
+      and issue tracking systems that are managed by, or on behalf of, the
+      Licensor for the purpose of discussing and improving the Work, but
+      excluding communication that is conspicuously marked or otherwise
+      designated in writing by the copyright owner as "Not a Contribution."
+
+      "Contributor" shall mean Licensor and any individual or Legal Entity
+      on behalf of whom a Contribution has been received by Licensor and
+      subsequently incorporated within the Work.
+
+   2. Grant of Copyright License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      copyright license to reproduce, prepare Derivative Works of,
+      publicly display, publicly perform, sublicense, and distribute the
+      Work and such Derivative Works in Source or Object form.
+
+   3. Grant of Patent License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      (except as stated in this section) patent license to make, have made,
+      use, offer to sell, sell, import, and otherwise transfer the Work,
+      where such license applies only to those patent claims licensable
+      by such Contributor that are necessarily infringed by their
+      Contribution(s) alone or by combination of their Contribution(s)
+      with the Work to which such Contribution(s) was submitted. If You
+      institute patent litigation against any entity (including a
+      cross-claim or counterclaim in a lawsuit) alleging that the Work
+      or a Contribution incorporated within the Work constitutes direct
+      or contributory patent infringement, then any patent licenses
+      granted to You under this License for that Work shall terminate
+      as of the date such litigation is filed.
+
+   4. Redistribution. You may reproduce and distribute copies of the
+      Work or Derivative Works thereof in any medium, with or without
+      modifications, and in Source or Object form, provided that You
+      meet the following conditions:
+
+      (a) You must give any other recipients of the Work or
+          Derivative Works a copy of this License; and
+
+      (b) You must cause any modified files to carry prominent notices
+          stating that You changed the files; and
+
+      (c) You must retain, in the Source form of any Derivative Works
+          that You distribute, all copyright, patent, trademark, and
+          attribution notices from the Source form of the Work,
+          excluding those notices that do not pertain to any part of
+          the Derivative Works; and
+
+      (d) If the Work includes a "NOTICE" text file as part of its
+          distribution, then any Derivative Works that You distribute must
+          include a readable copy of the attribution notices contained
+          within such NOTICE file, excluding those notices that do not
+          pertain to any part of the Derivative Works, in at least one
+          of the following places: within a NOTICE text file distributed
+          as part of the Derivative Works; within the Source form or
+          documentation, if provided along with the Derivative Works; or,
+          within a display generated by the Derivative Works, if and
+          wherever such third-party notices normally appear. The contents
+          of the NOTICE file are for informational purposes only and
+          do not modify the License. You may add Your own attribution
+          notices within Derivative Works that You distribute, alongside
+          or as an addendum to the NOTICE text from the Work, provided
+          that such additional attribution notices cannot be construed
+          as modifying the License.
+
+      You may add Your own copyright statement to Your modifications and
+      may provide additional or different license terms and conditions
+      for use, reproduction, or distribution of Your modifications, or
+      for any such Derivative Works as a whole, provided Your use,
+      reproduction, and distribution of the Work otherwise complies with
+      the conditions stated in this License.
+
+   5. Submission of Contributions. Unless You explicitly state otherwise,
+      any Contribution intentionally submitted for inclusion in the Work
+      by You to the Licensor shall be under the terms and conditions of
+      this License, without any additional terms or conditions.
+      Notwithstanding the above, nothing herein shall supersede or modify
+      the terms of any separate license agreement you may have executed
+      with Licensor regarding such Contributions.
+
+   6. Trademarks. This License does not grant permission to use the trade
+      names, trademarks, service marks, or product names of the Licensor,
+      except as required for reasonable and customary use in describing the
+      origin of the Work and reproducing the content of the NOTICE file.
+
+   7. Disclaimer of Warranty. Unless required by applicable law or
+      agreed to in writing, Licensor provides the Work (and each
+      Contributor provides its Contributions) on an "AS IS" BASIS,
+      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
+      implied, including, without limitation, any warranties or conditions
+      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
+      PARTICULAR PURPOSE. You are solely responsible for determining the
+      appropriateness of using or redistributing the Work and assume any
+      risks associated with Your exercise of permissions under this License.
+
+   8. Limitation of Liability. In no event and under no legal theory,
+      whether in tort (including negligence), contract, or otherwise,
+      unless required by applicable law (such as deliberate and grossly
+      negligent acts) or agreed to in writing, shall any Contributor be
+      liable to You for damages, including any direct, indirect, special,
+      incidental, or consequential damages of any character arising as a
+      result of this License or out of the use or inability to use the
+      Work (including but not limited to damages for loss of goodwill,
+      work stoppage, computer failure or malfunction, or any and all
+      other commercial damages or losses), even if such Contributor
+      has been advised of the possibility of such damages.
+
+   9. Accepting Warranty or Additional Liability. While redistributing
+      the Work or Derivative Works thereof, You may choose to offer,
+      and charge a fee for, acceptance of support, warranty, indemnity,
+      or other liability obligations and/or rights consistent with this
+      License. However, in accepting such obligations, You may act only
+      on Your own behalf and on Your sole responsibility, not on behalf
+      of any other Contributor, and only if You agree to indemnify,
+      defend, and hold each Contributor harmless for any liability
+      incurred by, or claims asserted against, such Contributor by reason
+      of your accepting any such warranty or additional liability.
+
+   END OF TERMS AND CONDITIONS
+
+   APPENDIX: How to apply the Apache License to your work.
+
+      To apply the Apache License to your work, attach the following
+      boilerplate notice, with the fields enclosed by brackets "{}"
+      replaced with your own identifying information. (Don't include
+      the brackets!)  The text should be enclosed in the appropriate
+      comment syntax for the file format. We also recommend that a
+      file or class name and description of purpose be included on the
+      same "printed page" as the copyright notice for easier
+      identification within third-party archives.
+
+   Copyright (C) 2014-present   SheetJS LLC
+
+   Licensed under the Apache License, Version 2.0 (the "License");
+   you may not use this file except in compliance with the License.
+   You may obtain a copy of the License at
+
+       http://www.apache.org/licenses/LICENSE-2.0
+
+   Unless required by applicable law or agreed to in writing, software
+   distributed under the License is distributed on an "AS IS" BASIS,
+   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   See the License for the specific language governing permissions and
+   limitations under the License.
+
+
+pako 1.0.11
+(The MIT License)
+
+Copyright (C) 2014-2017 by Vitaly Puzrin and Andrei Tuputcyn
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+
+pify 4.0.1
+MIT License
+
+Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (sindresorhus.com)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+
+ignore 5.3.2
+Copyright (c) 2013 Kael Zhang <i@kael.me>, contributors
+http://kael.me/
+
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of this software and associated documentation files (the
+"Software"), to deal in the Software without restriction, including
+without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so, subject to
+the following conditions:
+
+The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
+LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+isomorphic-git 1.47.3
+Copyright 2017-2023 the 'isomorphic-git' authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+## Third-party code
+
+### path-browserify
+
+`src/utils/join.js` contains the POSIX path normalisation from
+[path-browserify](https://github.com/browserify/path-browserify), which
+extracted it from Node.js.
+
+MIT License
+
+Copyright (c) 2013 James Halliday
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of
+this software and associated documentation files (the "Software"), to deal in
+the Software without restriction, including without limitation the rights to
+use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software is furnished to do so,
+subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+The Node.js code it was extracted from carries its own notice:
+
+Copyright Joyent, Inc. and other Node contributors.
+
+Permission is hereby granted, free of charge, to any person obtaining a
+copy of this software and associated documentation files (the
+"Software"), to deal in the Software without restriction, including
+without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to permit
+persons to whom the Software is furnished to do so, subject to the
+following conditions:
+
+The above copyright notice and this permission notice shall be included
+in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
+OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN
+NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
+DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE
+USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+
+ignore 7.0.5
+Copyright (c) 2013 Kael Zhang <i@kael.me>, contributors
+http://kael.me/
+
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of this software and associated documentation files (the
+"Software"), to deal in the Software without restriction, including
+without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so, subject to
+the following conditions:
+
+The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
+LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+*/

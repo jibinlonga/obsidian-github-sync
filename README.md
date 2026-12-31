@@ -1,10 +1,12 @@
-# obsidian-github-sync
+# Qing Git Sync
+
+Sync one note or an entire vault with GitHub or Gitee. Preview changes before applying them and restore earlier versions on the device where you made the change. The interface is in Simplified Chinese.
 
 ## 轻同步 · Obsidian 手机和电脑手动同步
 
 两台设备都改了同一篇笔记时，你可以选定要保留的版本。先看覆盖清单，再确认写入。可以只操作一篇，也可以操作整个笔记库。支持 GitHub 和 Gitee 的 HTTPS 仓库，无需在手机上安装 Git。
 
-[下载 1.0.1 通用安装包](https://github.com/jibinlonga/obsidian-github-sync/raw/refs/heads/main/release/qing-sync-1.0.1.zip) · [查看安装文件](release/qing-sync/) · [测试记录](docs/verification.md)
+[下载 1.0.2 通用安装包](https://github.com/jibinlonga/obsidian-github-sync/raw/refs/heads/main/release/qing-sync-1.0.2.zip) · [查看安装文件](release/qing-sync/) · [测试记录](docs/verification.md)
 
 <table><tr><td width="33%"><img src="docs/mobile-menu.png" alt="在笔记菜单找到轻同步"></td><td width="33%"><img src="docs/mobile-home.png" alt="当前文件与整个笔记库"></td><td width="33%"><img src="docs/mobile-preview.png" alt="覆盖前对照内容"></td></tr></table>
 
@@ -14,8 +16,8 @@
 
 1. 准备一个已有至少一次提交的笔记仓库，个人笔记建议使用私有仓库。先在一台设备上设置，确认无误后再连接其他设备。请关闭其他 Git 插件的自动同步，并检查是否有定时任务同时操作这个目录。
 2. 在 Obsidian 1.11.4 或更高版本中打开目标笔记库。下载上面的 ZIP，解压得到 `qing-sync` 文件夹。将整个文件夹放入笔记库的 `.obsidian/plugins/`。安装后应能找到 `.obsidian/plugins/qing-sync/main.js`。只复制插件目录，保留原来的其他配置。
-3. 在 **设置 → 第三方插件** 刷新列表并启用 **轻同步**。电脑可点左栏云朵。手机打开一篇笔记，点右上角 **⋮ → 轻同步**。也可从命令面板搜索 **轻同步**。
-4. 在 **设置 → 轻同步** 直接填写笔记仓库的 HTTPS 地址、分支、登录用户名和私人令牌。首次打开面板也可以填写。电脑与手机各自设置，不从本机 Git 或安装包预填连接信息。Gitee 要求填写用户名和令牌，GitHub 公开仓库可匿名读取。请使用有对应仓库读写权限的令牌。前往 [Gitee 私人令牌](https://gitee.com/profile/personal_access_tokens) 或 [GitHub 访问令牌](https://github.com/settings/personal-access-tokens) 管理。点 **保存并测试连接**。测试成功后才保存设置，更换账号或仓库需要重新填写令牌。连接测试只检查读取，写权限在实际推送时验证。
+3. 在 **设置 → 第三方插件** 刷新列表并启用 **Qing Git Sync**。电脑可点左栏云朵。手机打开一篇笔记，点右上角 **⋮ → 轻同步**。也可从命令面板搜索 **Qing Git Sync**。
+4. 在 **设置 → Qing Git Sync** 直接填写笔记仓库的 HTTPS 地址、分支、登录用户名和私人令牌。首次打开面板也可以填写。电脑与手机各自设置，不从本机 Git 或安装包预填连接信息。Gitee 要求填写用户名和令牌，GitHub 公开仓库可匿名读取。请使用有对应仓库读写权限的令牌。前往 [Gitee 私人令牌](https://gitee.com/profile/personal_access_tokens) 或 [GitHub 访问令牌](https://github.com/settings/personal-access-tokens) 管理。点 **保存并测试连接**。测试成功后才保存设置，更换账号或仓库需要重新填写令牌。连接测试只检查读取，写权限在实际推送时验证。
 5. 推荐先用一篇测试笔记从电脑推送，再在手机点 **查找单个文件** 拉取。空白手机库第一次接收已有笔记，请点 **整个笔记库 → 拉取到本机**，保留默认的删除选项。
 
 Android 可在文件管理器中打开显示隐藏文件。iPhone 或 iPad 上如无法看到点号目录，可在能访问该笔记库的电脑上复制插件目录，再回到手机刷新插件列表。移动设备上操作期间请保持 Obsidian 在前台。
@@ -61,4 +63,4 @@ pnpm build
 pnpm test
 ```
 
-产物在 `release/qing-sync/`。测试用 Git 临时仓库位于 `qa/`，不会访问个人仓库。另见 [界面验证步骤与限制](docs/verification.md)。第三方依赖许可见 [NOTICE](release/qing-sync/NOTICE.txt)。
+产物在 `release/qing-sync/`。测试用 Git 临时仓库位于 `qa/`，不会访问个人仓库。另见 [界面验证步骤与限制](docs/verification.md)。项目采用 [MIT 许可证](LICENSE)。第三方依赖许可见 [NOTICE](release/qing-sync/NOTICE.txt)。

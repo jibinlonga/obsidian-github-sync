@@ -21,4 +21,8 @@ for (const name of Object.keys(result.metafile.inputs)) {
   if (license) licenses.set(p.name+' '+p.version, fs.readFileSync(folder + '/' + license,'utf8'))
 }
 fs.writeFileSync(dir+'/NOTICE.txt',Array.from(licenses, ([k,v]) => k+'\n'+v).join('\n\n'))
+// The community installer only downloads main.js, styles.css and manifest.json.
+const notice = [fs.readFileSync('LICENSE','utf8'),fs.readFileSync(dir+'/NOTICE.txt','utf8')].join('\n\n')
+  .replace(/\r\n/g,'\n').replace(/\*\//g,'* /')
+fs.appendFileSync(dir+'/main.js', '/*!\n'+notice+'\n*/\n')
 console.log('Built', dir, fs.statSync(dir+'/main.js').size, 'bytes')

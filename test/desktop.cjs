@@ -75,7 +75,7 @@ async function test(){
     if(process.argv.includes('--settings')){
       const win=browser.contexts()[0].pages().find(w=>w.url()==='about:blank')||pg
       await win.bringToFront()
-      await win.getByText('轻同步',{exact:true}).first().click()
+      await win.getByText('Qing Git Sync',{exact:true}).first().click()
       const view=win.locator('.qs').filter({has:win.locator('input[type=url]')})
       await view.waitFor({timeout:6500})
       assert.equal(await view.locator('input[type=url]').inputValue(),'')
